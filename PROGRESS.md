@@ -198,3 +198,47 @@ Initial PINN implementation and training have commenced. The current model is an
 Further validation of the physical domain, material properties, heat-flux interpretation and boundary conditions is required before interpreting its predictions as actual blade temperatures. In particular, selecting a steady-state mode does not by itself establish that a solid heat-conduction equation is valid on the available CFD surface data. The equation, domain and boundary conditions must be physically consistent.
 
 ---
+
+### Phase 1–7 Audit and PINN v2 Notebook Upgrade
+
+- **Phase 1 Engineering Audit (`EEE_Files.zip` & `EEE-HPT-2_Stage.zip`):** Confirmed `EEE-GE-grids_BCs.docx`, `MESH_DIAGNOSTICS.DAT`, `MESH-DEBUG.DATA`, `blade0.agf`–`blade3.agf`, and `hpt.STL` (20,081 triangles, mm) represent **gas-phase fluid meshes and surface CAD only**, with adiabatic walls (`TWAL=0.0`, `BC-flag=0`) and no solid-blade interior volume mesh, no solid thermal labels, and no solid alloy properties.
+- **Phase 2 PINN Audit:** Identified why the initial 1,500-epoch run yielded `Test MAE = 127.88 K` and `R² = 0.000904`:
+  1. Contradictory Neumann heat-flux penalty (`-k_s grad_T · n = q_flux_bc`) on Dirichlet surface points caused an initial boundary loss of `1,626.88`, collapsing `grad_T -> 0`.
+  2. PDE residual normalization (`-alpha * laplacian_T / dT_scale`) produced `O(1e-9)` values, making `L_physics` negligible.
+  3. Collocation points sampled empty inter-row gas gaps across the global bounding box.
+  4. Random node splitting leaked adjacent surface coordinates across train/val/test.
+- **Phase 3–7 Updates in `notebooks/AeroTwin_PINN_Development.ipynb`:**
+  - Reorganized into the 15-section self-contained structure (AST-verified, `nbformat`-validated, no fabricated outputs).
+  - Reframed honestly as an experimental steady-state CFD surface-temperature surrogate.
+  - Replaced contradictory Neumann BC with clean Dirichlet surface-temperature BCs, dimensionless $\mathcal{O}(1)$ PDE residual scaling, blade-row-domain collocation sampling, leakage-free spanwise (`z_m`) holdout evaluation, early stopping, Plotly 3D digital twin visualization, and versioned `aerotwin_pinn_v2_checkpoint.pt` export (preserving `aerotwin_pinn_checkpoint.pt`).
+
+---
+
+### Phase 10 — Interactive 3D Dashboard & FastAPI Inference Backend
+
+- **FastAPI Backend (`backend/app/main.py`):** Implemented environment-configurable Phase 9 model registry & inference service (`/api/health`, `/api/registry`, `/api/geometry`, `/api/predict`, `/api/predict/batch`, `/api/history`) using `EEE-HPT-2_Stage.zip` surface data and `cKDTree` OOD coverage warnings.
+- **Backend Tests (`backend/tests/test_api.py`):** Verified startup, geometry loading, all KNN row/task combinations, batch prediction, history, invalid inputs (422), and OOD warning triggers (`4 passed` via `pytest`).
+- **React + Three.js Dashboard (`frontend/`):** Built dark technical dashboard with Overview, 3D Blade Visualization (`@react-three/fiber` + `@react-three/drei`), Temperature Prediction, Model Performance, and Prediction History pages.
+- **Documentation (`docs/DASHBOARD_AND_API.md`):** Documented installation, local startup, API endpoints, model registry, dataset/geometry limitations, and environment variables.
+
+---
+
+### Full 360° NASA EEE 2-Stage HPT Assembly Upgrade
+
+- **Backend (`GET /api/assembly`):** Extended `backend/app/services/cfd_loader.py` and `inference.py` to serve the real NASA `hub.csv` / `shroud.csv` flowpath profiles, exact `NBLADE` counts (`46, 76, 48, 70`) and RPMs (`0, 12400, 0, 12400`) from `blade0.agf`–`blade3.agf`, and closed solid-capped `SURFDATA.plt` aerodynamic blade meshes (`0.20 MB` payload).
+- **Frontend (`TurbineAssemblyScene.tsx` + `App.tsx`):** Upgraded the 3D view into a complete cutaway 2-stage HPT assembly with:
+  - Four full 360° instanced blade rings (240 real NASA blades via `THREE.InstancedMesh` in 4 draw calls).
+  - Multi-stepped machined central rotating shaft and exact `hub.csv` drum.
+  - Thick-walled titanium cutaway outer casing (`shroud.csv`) with flanges, stiffening ribs, cross-section end caps, and instanced hex bolt rings.
+  - Translucent inlet/exhaust annular airflow streamlines, aerospace floating glass HUD panels, stage callouts, exploded view, blade inspection mode (highlighting the 1 CFD source blade vs circumferential replicas), and camera preset transitions (`3D`, `2D`, `Cross-Section`, `Thermal View`).
+- **Verification:** `pytest backend/tests/test_api.py` (`5 passed`).
+
+---
+
+### Phase 10 — Thermal Analytics, Hotspot Detection & Full-Res Inspection
+
+- **Backend (`backend/app/services/analytics.py`, `main.py`):** Added `GET /api/analytics` (real `SURFDATA.plt` `min/max/mean/std/median/P95`, 24-bin histograms, global + per-row hottest/coldest nodes, and `cKDTree` BFS hotspot region clustering) and `POST /api/inspect` (full-resolution `41 × 128` = `5,248`-node CFD lookup returning original node ID, `(x_m, y_m, z_m)`, and `StaticTemperature[K]`).
+- **Frontend (`App.tsx`, `TurbineAssemblyScene.tsx`):** Added **Thermal Analytics** dashboard page (global extremes, configurable percentile/radius controls, 4-row stats table, 2×2 temperature histograms, clustered hotspot table), 3D hotspot peak markers on source blades, and full-res `POST /api/inspect` click lookup.
+- **Verification:** `python -m pytest backend/tests/ -v` → **`8 passed`**; live `/api/analytics` verified (`7` hotspot regions, global peak `1588.298 K` on `Stator_1 #4861`).
+
+---

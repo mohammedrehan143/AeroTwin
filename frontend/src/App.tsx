@@ -1,0 +1,902 @@
+import { useEffect, useState } from "react";
+import { Activity, BarChart3, Box, Cpu, Flame, History, RotateCcw, Thermometer } from "lucide-react";
+import { api } from "./services/api";
+import {
+  TurbineAssemblyScene,
+  type AssemblyInspectedInfo,
+} from "./visualizations/TurbineAssemblyScene";
+import type {
+  AnalyticsResponse,
+  AssemblyResponse,
+  BatchPredictResponse,
+  BladeRow,
+  CameraPreset,
+  HealthResponse,
+  HistoryItem,
+  ModelsStatusResponse,
+  PinnPredictResponse,
+  PinnSurfaceResponse,
+  PredictionTask,
+  RegistryEntry,
+  SinglePredictResponse,
+  SurfaceFieldMode,
+  ViewMode,
+} from "./types/aerotwin";
+
+type Page = "3d" | "analytics" | "overview" | "predict" | "performance" | "history";
+
+const ROWS: BladeRow[] = ["Stator_1", "Rotor_1", "Stator_2", "Rotor_2"];
+
+const FROZEN_REGISTRY_SUMMARY = [
+  { row: "Stator_1", interp: "5-NN", extrap: "10-NN" },
+  { row: "Rotor_1", interp: "10-NN", extrap: "Independent_MLP" },
+  { row: "Stator_2", interp: "10-NN", extrap: "5-NN" },
+  { row: "Rotor_2", interp: "5-NN", extrap: "10-NN" },
+];
+
+export default function App() {
+  // Default directly to the complete 3D 2-Stage HPT Assembly
+  const [page, setPage] = useState<Page>("3d");
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [assembly, setAssembly] = useState<AssemblyResponse | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
+  const [pinnSurface, setPinnSurface] = useState<PinnSurfaceResponse | null>(null);
+  const [modelsStatus, setModelsStatus] = useState<ModelsStatusResponse | null>(null);
+  const [fieldMode, setFieldMode] = useState<SurfaceFieldMode>("cfd");
+  const [registry, setRegistry] = useState<RegistryEntry[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  // Analytics threshold controls
+  const [hsPercentile, setHsPercentile] = useState("98");
+  const [hsRadiusMm, setHsRadiusMm] = useState("4.0");
+  const [showHotspots, setShowHotspots] = useState(true);
+
+  // 3D Assembly Controls
+  const [viewMode, setViewMode] = useState<ViewMode>("assembly");
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("3d");
+  const [resetSignal, setResetSignal] = useState(0);
+  const [visibleRows, setVisibleRows] = useState<Record<BladeRow, boolean>>({
+    Stator_1: true,
+    Rotor_1: true,
+    Stator_2: true,
+    Rotor_2: true,
+  });
+  const [showCasing, setShowCasing] = useState(true);
+  const [cutawayCasing, setCutawayCasing] = useState(true);
+  const [showShaft, setShowShaft] = useState(true);
+  const [showAirflow, setShowAirflow] = useState(true);
+  const [showTempMap, setShowTempMap] = useState(true);
+  const [perRowScale, setPerRowScale] = useState(true);
+  const [explodedView, setExplodedView] = useState(false);
+  const [inspectionMode, setInspectionMode] = useState(false);
+  const [showCallouts, setShowCallouts] = useState(true);
+  const [inspected, setInspected] = useState<AssemblyInspectedInfo | null>(null);
+
+  // Prediction state
+  const [bladeRow, setBladeRow] = useState<BladeRow>("Stator_1");
+  const [task, setTask] = useState<PredictionTask>("interpolation");
+  const [xM, setXM] = useState("6.325");
+  const [yM, setYM] = useState("-0.025");
+  const [zM, setZM] = useState("0.345");
+  const [singleResult, setSingleResult] = useState<SinglePredictResponse | null>(null);
+  const [batchText, setBatchText] = useState("6.325, -0.025, 0.345\n6.330, -0.020, 0.350");
+  const [batchResult, setBatchResult] = useState<BatchPredictResponse | null>(null);
+  const [predError, setPredError] = useState<string | null>(null);
+  const [pinnTimeS, setPinnTimeS] = useState("0.0");
+  const [pinnResult, setPinnResult] = useState<PinnPredictResponse | null>(null);
+  const [pinnError, setPinnError] = useState<string | null>(null);
+
+  const refreshAnalytics = (pct = parseFloat(hsPercentile), rad = parseFloat(hsRadiusMm)) => {
+    api.analytics(pct, rad).then(setAnalytics).catch(() => null);
+  };
+
+  const handleSelectSurfacePoint = (info: AssemblyInspectedInfo) => {
+    setInspected(info);
+    // Upgrade click coordinates to exact full-resolution 41x128 original CFD node + PINN v2 comparison
+    api
+      .inspect({ blade_row: info.blade_row, x_m: info.x_m, y_m: info.y_m, z_m: info.z_m })
+      .then((exact) => {
+        setInspected((prev) =>
+          prev
+            ? {
+                ...prev,
+                x_m: exact.x_m,
+                y_m: exact.y_m,
+                z_m: exact.z_m,
+                T_K: exact.temperature_K,
+                cfd_node_index: exact.cfd_node_index,
+                grid_resolution: exact.grid_resolution,
+              }
+            : null
+        );
+        return api.pinnPredict({
+          blade_row: info.blade_row,
+          x_m: exact.x_m,
+          y_m: exact.y_m,
+          z_m: exact.z_m,
+          time_s: 0.0,
+        }).then((pr) => {
+          setInspected((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  pinn_temp_K: pr.predicted_temperature_K,
+                  abs_error_K: Math.abs(pr.predicted_temperature_K - exact.temperature_K),
+                  ood_warning: pr.ood_warning,
+                }
+              : null
+          );
+        });
+      })
+      .catch(() => null);
+  };
+
+  useEffect(() => {
+    api.health().then(setHealth).catch((e) => setApiError(e.message));
+    api.assembly().then(setAssembly).catch((e) => setApiError(e.message));
+    api.analytics(98, 4.0).then(setAnalytics).catch(() => null);
+    api.modelsStatus().then(setModelsStatus).catch(() => null);
+    api.pinnSurface().then(setPinnSurface).catch(() => null);
+    api.registry().then((r) => setRegistry(r.entries || [])).catch(() => null);
+    api.history().then((h) => setHistory(h.items || [])).catch(() => null);
+  }, []);
+
+  const refreshHistory = () => {
+    api.history().then((h) => setHistory(h.items || [])).catch(() => null);
+  };
+
+  const applyViewMode = (mode: ViewMode) => {
+    setViewMode(mode);
+    setCameraPreset("3d");
+    if (mode === "assembly") {
+      setVisibleRows({ Stator_1: true, Rotor_1: true, Stator_2: true, Rotor_2: true });
+    } else if (mode === "stage1") {
+      setVisibleRows({ Stator_1: true, Rotor_1: true, Stator_2: false, Rotor_2: false });
+    } else if (mode === "stage2") {
+      setVisibleRows({ Stator_1: false, Rotor_1: false, Stator_2: true, Rotor_2: true });
+    } else {
+      setVisibleRows({
+        Stator_1: mode === "Stator_1",
+        Rotor_1: mode === "Rotor_1",
+        Stator_2: mode === "Stator_2",
+        Rotor_2: mode === "Rotor_2",
+      });
+    }
+  };
+
+  const handleResetCamera = () => {
+    setViewMode("assembly");
+    setCameraPreset("3d");
+    setExplodedView(false);
+    setVisibleRows({ Stator_1: true, Rotor_1: true, Stator_2: true, Rotor_2: true });
+    setResetSignal((n) => n + 1);
+  };
+
+  const handleSinglePredict = async () => {
+    setPredError(null);
+    setBatchResult(null);
+    try {
+      const res = await api.predictSingle({
+        blade_row: bladeRow,
+        task,
+        x_m: parseFloat(xM),
+        y_m: parseFloat(yM),
+        z_m: parseFloat(zM),
+      });
+      setSingleResult(res);
+      refreshHistory();
+    } catch (e: any) {
+      setPredError(e.message);
+    }
+  };
+
+  const handleBatchPredict = async () => {
+    setPredError(null);
+    setSingleResult(null);
+    try {
+      const coords = batchText
+        .trim()
+        .split("\n")
+        .map((line) => line.split(",").map((v) => parseFloat(v.trim())));
+      const res = await api.predictBatch({ blade_row: bladeRow, task, coordinates_m: coords });
+      setBatchResult(res);
+      refreshHistory();
+    } catch (e: any) {
+      setPredError(e.message);
+    }
+  };
+
+  const handlePinnPredict = async () => {
+    setPinnError(null);
+    setPinnResult(null);
+    try {
+      const res = await api.pinnPredict({
+        blade_row: bladeRow,
+        x_m: parseFloat(xM),
+        y_m: parseFloat(yM),
+        z_m: parseFloat(zM),
+        time_s: parseFloat(pinnTimeS),
+      });
+      setPinnResult(res);
+    } catch (e: any) {
+      setPinnError(e.message);
+    }
+  };
+
+  const totalBlades = assembly
+    ? Object.values(assembly.rows).reduce((sum, r) => sum + r.blade_count, 0)
+    : 240;
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand-row">
+          <div className="brand-icon">A</div>
+          <div>
+            <div className="brand-title">AeroTwin</div>
+            <div className="brand-sub">AI-Powered Turbine Thermal Twin</div>
+          </div>
+        </div>
+        <nav className="nav-list">
+          <button className={`nav-btn ${page === "3d" ? "active" : ""}`} onClick={() => setPage("3d")}>
+            <Box size={16} /> 3D Turbine Assembly
+          </button>
+          <button className={`nav-btn ${page === "analytics" ? "active" : ""}`} onClick={() => { setPage("analytics"); refreshAnalytics(); }}>
+            <Flame size={16} /> Thermal Analytics
+          </button>
+          <button className={`nav-btn ${page === "overview" ? "active" : ""}`} onClick={() => setPage("overview")}>
+            <Activity size={16} /> Overview
+          </button>
+          <button className={`nav-btn ${page === "predict" ? "active" : ""}`} onClick={() => setPage("predict")}>
+            <Thermometer size={16} /> Temperature Prediction
+          </button>
+          <button className={`nav-btn ${page === "performance" ? "active" : ""}`} onClick={() => setPage("performance")}>
+            <BarChart3 size={16} /> Model Performance
+          </button>
+          <button className={`nav-btn ${page === "history" ? "active" : ""}`} onClick={() => { setPage("history"); refreshHistory(); }}>
+            <History size={16} /> Prediction History
+          </button>
+        </nav>
+      </aside>
+
+      <main className="main">
+        <div className="topbar">
+          <div className="scope-banner">
+            <strong>Disclaimer:</strong> Experimental steady-state CFD surface{" "}
+            <code>StaticTemperature[K]</code> surrogate. Not a validated solid-blade thermal twin.
+          </div>
+          <div className="nasa-meta-pill">NASA EEE 2-Stage HPT &bull; {totalBlades} Blades</div>
+        </div>
+
+        {apiError && <div className="err-box">Backend API unreachable: {apiError}</div>}
+
+        {page === "3d" && (
+          <div className="assembly-stage">
+            <TurbineAssemblyScene
+              assembly={assembly}
+              analytics={analytics}
+              pinnSurface={pinnSurface}
+              fieldMode={fieldMode}
+              visibleRows={visibleRows}
+              showCasing={showCasing}
+              cutawayCasing={cutawayCasing}
+              showShaft={showShaft}
+              showAirflow={showAirflow}
+              showTempMap={showTempMap}
+              perRowScale={perRowScale}
+              showHotspots={showHotspots}
+              explodedView={explodedView}
+              inspectionMode={inspectionMode}
+              showCallouts={showCallouts}
+              viewMode={viewMode}
+              cameraPreset={cameraPreset}
+              resetSignal={resetSignal}
+              onSelectPoint={handleSelectSurfacePoint}
+            />
+
+            {/* Left Floating Visualization Controls Panel */}
+            <div className="hud-panel hud-left">
+              <div>
+                <div className="hud-heading">Visualization Controls</div>
+                <label className="hud-label">View Mode</label>
+                <select
+                  className="hud-select"
+                  value={viewMode}
+                  onChange={(e) => applyViewMode(e.target.value as ViewMode)}
+                >
+                  <option value="assembly">Complete Turbine Assembly</option>
+                  <option value="stage1">Stage 1 (S1 + R1)</option>
+                  <option value="stage2">Stage 2 (S2 + R2)</option>
+                  <option value="Stator_1">Stator 1 Ring</option>
+                  <option value="Rotor_1">Rotor 1 Ring</option>
+                  <option value="Stator_2">Stator 2 Ring</option>
+                  <option value="Rotor_2">Rotor 2 Ring</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="hud-label">Thermal Surface Mode</label>
+                <div className="mode-pill-row">
+                  <button
+                    className={`mode-btn ${fieldMode === "cfd" ? "active" : ""}`}
+                    onClick={() => setFieldMode("cfd")}
+                  >
+                    1. Actual CFD Temp [K]
+                  </button>
+                  <button
+                    className={`mode-btn ${fieldMode === "pinn" ? "active" : ""}`}
+                    disabled={!pinnSurface}
+                    onClick={() => { setFieldMode("pinn"); setPerRowScale(false); }}
+                  >
+                    2. PINN v2 Predicted [K] {!pinnSurface ? "(N/A)" : ""}
+                  </button>
+                  <button
+                    className={`mode-btn ${fieldMode === "error" ? "active" : ""}`}
+                    disabled={!pinnSurface}
+                    onClick={() => setFieldMode("error")}
+                  >
+                    3. Absolute Error |Pred-CFD|
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="hud-label">Toggle Components</label>
+                <div className="hud-check-grid">
+                  {ROWS.map((r) => (
+                    <label key={r} className="hud-check">
+                      <input
+                        type="checkbox"
+                        checked={visibleRows[r]}
+                        onChange={(e) => setVisibleRows({ ...visibleRows, [r]: e.target.checked })}
+                      />
+                      {r.replace("_", " ")} {assembly ? `(${assembly.rows[r].blade_count})` : ""}
+                    </label>
+                  ))}
+                  <label className="hud-check">
+                    <input type="checkbox" checked={showCasing} onChange={(e) => setShowCasing(e.target.checked)} />
+                    Casing Housing
+                  </label>
+                  <label className="hud-check">
+                    <input type="checkbox" checked={cutawayCasing} onChange={(e) => setCutawayCasing(e.target.checked)} />
+                    Cutaway View
+                  </label>
+                  <label className="hud-check">
+                    <input type="checkbox" checked={showShaft} onChange={(e) => setShowShaft(e.target.checked)} />
+                    Shaft &amp; Hub
+                  </label>
+                  <label className="hud-check">
+                    <input type="checkbox" checked={showAirflow} onChange={(e) => setShowAirflow(e.target.checked)} />
+                    Airflow Ribbons
+                  </label>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                <label className="hud-label">Display Options</label>
+                <label className="hud-toggle-row">
+                  <span>Temperature Map</span>
+                  <input type="checkbox" checked={showTempMap} onChange={(e) => setShowTempMap(e.target.checked)} />
+                </label>
+                <label className="hud-toggle-row">
+                  <span>Per-Row Contrast</span>
+                  <input type="checkbox" checked={perRowScale} onChange={(e) => setPerRowScale(e.target.checked)} />
+                </label>
+                <label className="hud-toggle-row">
+                  <span>Hotspot Markers</span>
+                  <input type="checkbox" checked={showHotspots} onChange={(e) => setShowHotspots(e.target.checked)} />
+                </label>
+                <label className="hud-toggle-row">
+                  <span>Exploded View</span>
+                  <input type="checkbox" checked={explodedView} onChange={(e) => setExplodedView(e.target.checked)} />
+                </label>
+                <label className="hud-toggle-row">
+                  <span>Blade Inspection</span>
+                  <input type="checkbox" checked={inspectionMode} onChange={(e) => setInspectionMode(e.target.checked)} />
+                </label>
+                <label className="hud-toggle-row">
+                  <span>Stage Callouts</span>
+                  <input type="checkbox" checked={showCallouts} onChange={(e) => setShowCallouts(e.target.checked)} />
+                </label>
+              </div>
+
+              <button className="hud-btn" onClick={handleResetCamera}>
+                <RotateCcw size={13} /> Reset Camera
+              </button>
+            </div>
+
+            {/* Right Floating Turbine Overview Panel */}
+            <div className="hud-panel hud-right">
+              <div className="hud-heading">Turbine Overview</div>
+              <div className="overview-kv"><span>Stages</span><span>2</span></div>
+              <div className="overview-kv"><span>Blade Rows</span><span>4</span></div>
+              <div className="overview-kv"><span>Total Blades</span><span>{totalBlades}</span></div>
+              <div className="overview-kv"><span>S1 / R1 / S2 / R2</span><span>46 / 76 / 48 / 70</span></div>
+              <div className="overview-kv"><span>Flow Axis</span><span>Axial X &rarr;</span></div>
+              <div className="overview-kv"><span>Data Source</span><span>NASA EEE-HPT</span></div>
+              <div className="hud-note">
+                1 simulated CFD source blade per row; remaining blades are circumferential geometric replicas
+                (visual continuity only, not independent CFD simulations).
+              </div>
+            </div>
+
+            {/* Bottom-Left Inspection Info Panel */}
+            <div className="hud-panel hud-inspect">
+              <div className="hud-heading">Inspection Info</div>
+              {inspected ? (
+                <>
+                  <div className="overview-kv">
+                    <span>Blade Row</span>
+                    <span>{inspected.blade_row.replace("_", " ")} (#{inspected.instance_id + 1})</span>
+                  </div>
+                  <div className="overview-kv">
+                    <span>Geometry</span>
+                    <span style={{ color: inspected.is_source_blade ? "#4ade80" : "#fbbf24" }}>
+                      {inspected.is_source_blade ? "CFD Source Blade" : "Replica (source mapped)"}
+                    </span>
+                  </div>
+                  <div className="overview-kv">
+                    <span>Pos (x,y,z) m</span>
+                    <span>
+                      ({inspected.x_m.toFixed(3)}, {inspected.y_m.toFixed(3)}, {inspected.z_m.toFixed(3)})
+                    </span>
+                  </div>
+                  <div className="overview-kv">
+                    <span>Actual CFD</span>
+                    <span style={{ color: "#facc15" }}>{inspected.T_K.toFixed(2)} K</span>
+                  </div>
+                  {inspected.pinn_temp_K !== undefined && (
+                    <div className="overview-kv">
+                      <span>PINN v2 Pred</span>
+                      <span style={{ color: "#fb923c" }}>{inspected.pinn_temp_K.toFixed(2)} K</span>
+                    </div>
+                  )}
+                  {inspected.abs_error_K !== undefined && (
+                    <div className="overview-kv">
+                      <span>|Error|</span>
+                      <span style={{ color: "#f87171" }}>{inspected.abs_error_K.toFixed(2)} K</span>
+                    </div>
+                  )}
+                  {inspected.ood_warning && (
+                    <div style={{ color: "#fbbf24", fontSize: 10.5, marginTop: 4 }}>
+                      ⚠ Point flagged outside training bounds (OOD).
+                    </div>
+                  )}
+                  {inspected.cfd_node_index !== undefined && (
+                    <div className="overview-kv">
+                      <span>CFD Node ID</span>
+                      <span style={{ color: "#38bdf8" }}>#{inspected.cfd_node_index} (41&times;128)</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="hud-note" style={{ marginTop: 0 }}>
+                  Click any blade surface to inspect its real CFD coordinates (m) and StaticTemperature (K).
+                </div>
+              )}
+            </div>
+
+            {/* Bottom-Center Static Temperature / Absolute Error Colorbar */}
+            <div className="hud-panel hud-colorbar">
+              {fieldMode === "error" && pinnSurface ? (
+                <>
+                  <div className="colorbar-title">
+                    Absolute Error |PINN v2 &minus; Actual CFD| [K] (Experimental; grey = OOD)
+                  </div>
+                  <div className="colorbar-error" />
+                  <div className="colorbar-ticks">
+                    <span>0 K</span>
+                    <span>{(pinnSurface.global_max_abs_error_K * 0.33).toFixed(1)} K</span>
+                    <span>{(pinnSurface.global_max_abs_error_K * 0.66).toFixed(1)} K</span>
+                    <span>{pinnSurface.global_max_abs_error_K.toFixed(1)} K</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="colorbar-title">
+                    {fieldMode === "pinn" ? "PINN v2 Predicted Temp [K] (Shared Scale, Experimental)" : `Static Temperature [K] ${perRowScale ? "(Normalized Per Blade Row)" : "(Shared Global Scale)"}`}
+                  </div>
+                  <div className="colorbar-gradient" />
+                  <div className="colorbar-ticks">
+                    {perRowScale && fieldMode === "cfd" ? (
+                      <>
+                        <span>Row Min</span>
+                        <span>Mid-Low</span>
+                        <span>Mid-High</span>
+                        <span>Row Max</span>
+                      </>
+                    ) : (() => {
+                      const lo = pinnSurface && assembly ? Math.min(assembly.global_temp_range_K[0], pinnSurface.global_pred_range_K[0]) : (assembly ? assembly.global_temp_range_K[0] : 1166);
+                      const hi = pinnSurface && assembly ? Math.max(assembly.global_temp_range_K[1], pinnSurface.global_pred_range_K[1]) : (assembly ? assembly.global_temp_range_K[1] : 1588);
+                      return (
+                        <>
+                          <span>{lo.toFixed(0)} K</span>
+                          <span>{(lo + (hi - lo) * 0.33).toFixed(0)} K</span>
+                          <span>{(lo + (hi - lo) * 0.66).toFixed(0)} K</span>
+                          <span>{hi.toFixed(0)} K</span>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Bottom-Right Camera Preset Switcher */}
+            <div className="hud-panel hud-presets">
+              {(["3d", "2d", "cross-section", "thermal"] as CameraPreset[]).map((p) => (
+                <button
+                  key={p}
+                  className={`preset-btn ${cameraPreset === p ? "active" : ""}`}
+                  onClick={() => setCameraPreset(p)}
+                >
+                  {p === "3d" ? "3D" : p === "2d" ? "2D" : p === "cross-section" ? "Cross-Section" : "Thermal View"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {page === "analytics" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className="card">
+              <h2><Flame size={18} /> Thermal Analytics &amp; Hotspot Region Detection (Original 41&times;128 CFD Nodes)</h2>
+              <div className="form-row" style={{ alignItems: "flex-end" }}>
+                <div className="field" style={{ maxWidth: 180 }}>
+                  <label>Hotspot Percentile (%)</label>
+                  <input value={hsPercentile} onChange={(e) => setHsPercentile(e.target.value)} />
+                </div>
+                <div className="field" style={{ maxWidth: 180 }}>
+                  <label>Cluster Radius (mm)</label>
+                  <input value={hsRadiusMm} onChange={(e) => setHsRadiusMm(e.target.value)} />
+                </div>
+                <button className="btn-primary" onClick={() => refreshAnalytics()}>Recalculate Hotspots</button>
+              </div>
+              {analytics && (
+                <div className="grid-4" style={{ marginTop: 12 }}>
+                  <div className="card" style={{ background: "#070b14" }}>
+                    <div className="stat-val" style={{ color: "#f97316" }}>{analytics.global_hottest_point.T_K.toFixed(2)} K</div>
+                    <div className="stat-lbl">
+                      Global Hottest ({analytics.global_hottest_point.blade_row}, node #{analytics.global_hottest_point.node_index})
+                    </div>
+                  </div>
+                  <div className="card" style={{ background: "#070b14" }}>
+                    <div className="stat-val" style={{ color: "#38bdf8" }}>{analytics.global_coldest_point.T_K.toFixed(2)} K</div>
+                    <div className="stat-lbl">
+                      Global Coldest ({analytics.global_coldest_point.blade_row}, node #{analytics.global_coldest_point.node_index})
+                    </div>
+                  </div>
+                  <div className="card" style={{ background: "#070b14" }}>
+                    <div className="stat-val">{analytics.hotspot_regions_total}</div>
+                    <div className="stat-lbl">Clustered Hotspot Regions</div>
+                  </div>
+                  <div className="card" style={{ background: "#070b14" }}>
+                    <div className="stat-val">20,992</div>
+                    <div className="stat-lbl">Original CFD Surface Nodes</div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {analytics && (
+              <>
+                <div className="card">
+                  <h3>Four-Row CFD StaticTemperature[K] Statistics</h3>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Blade Row</th><th>Nodes</th><th>Min [K]</th><th>Max [K]</th>
+                        <th>Mean [K]</th><th>Std [K]</th><th>Median [K]</th><th>P95 [K]</th><th>Hotspot Regions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ROWS.map((r) => {
+                        const s = analytics.rows[r];
+                        return (
+                          <tr key={r}>
+                            <td>{r}</td><td>{s.count}</td>
+                            <td>{s.temp_min_K.toFixed(2)}</td><td>{s.temp_max_K.toFixed(2)}</td>
+                            <td>{s.temp_mean_K.toFixed(2)}</td><td>{s.temp_std_K.toFixed(2)}</td>
+                            <td>{s.temp_median_K.toFixed(2)}</td><td>{s.temp_p95_K.toFixed(2)}</td>
+                            <td>{s.hotspot_region_count}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="grid-2">
+                  {ROWS.map((r) => {
+                    const h = analytics.rows[r].histogram;
+                    const maxC = Math.max(...h.counts, 1);
+                    return (
+                      <div key={r} className="card">
+                        <h3>{r} Temperature Distribution ({analytics.rows[r].temp_min_K.toFixed(1)}–{analytics.rows[r].temp_max_K.toFixed(1)} K)</h3>
+                        <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 110, paddingTop: 6 }}>
+                          {h.counts.map((c, idx) => (
+                            <div
+                              key={idx}
+                              title={`${h.bin_edges_K[idx]}–${h.bin_edges_K[idx + 1]} K: ${c} nodes`}
+                              style={{
+                                flex: 1,
+                                height: `${Math.max((c / maxC) * 100, c > 0 ? 3 : 0)}%`,
+                                background: idx / h.counts.length > 0.7 ? "#ef4444" : idx / h.counts.length > 0.4 ? "#f59e0b" : "#0ea5e9",
+                                borderRadius: "2px 2px 0 0",
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#94a3b8", marginTop: 4 }}>
+                          <span>{h.bin_edges_K[0]} K</span>
+                          <span>{h.bin_edges_K[h.bin_edges_K.length - 1]} K</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="card">
+                  <h3>Detected Hotspot Regions (Clustered by {analytics.parameters.cluster_radius_mm} mm Radius)</h3>
+                  <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
+                    {analytics.scientific_scope}
+                  </div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Region ID</th><th>Blade Row</th><th>Nodes</th><th>Peak T [K]</th>
+                        <th>Mean T [K]</th><th>Peak Node</th><th>Peak (x, y, z) m</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ROWS.flatMap((r) => analytics.rows[r].hotspots).map((hs) => (
+                        <tr key={hs.region_id}>
+                          <td>{hs.region_id}</td><td>{hs.blade_row}</td><td>{hs.node_count}</td>
+                          <td style={{ color: "#f97316", fontWeight: 600 }}>{hs.peak_temp_K.toFixed(2)}</td>
+                          <td>{hs.mean_temp_K.toFixed(2)}</td><td>#{hs.peak_node_index}</td>
+                          <td>({hs.peak_x_m.toFixed(4)}, {hs.peak_y_m.toFixed(4)}, {hs.peak_z_m.toFixed(4)})</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {page === "overview" && (
+          <>
+            <div className="grid-4">
+              <div className="card">
+                <div className="stat-val">{health ? health.status.toUpperCase() : "OFFLINE"}</div>
+                <div className="stat-lbl">FastAPI Backend Status</div>
+              </div>
+              <div className="card">
+                <div className="stat-val">4 Rings</div>
+                <div className="stat-lbl">46 / 76 / 48 / 70 Blades</div>
+              </div>
+              <div className="card">
+                <div className="stat-val">{totalBlades}</div>
+                <div className="stat-lbl">360&deg; Instanced Blades</div>
+              </div>
+              <div className="card">
+                <div className="stat-val">{health?.registry_loaded_from_file ? "Loaded" : "Fallback"}</div>
+                <div className="stat-lbl">Phase 9 Model Registry</div>
+              </div>
+            </div>
+            <div className="grid-2">
+              <div className="card">
+                <h3><Cpu size={16} /> Phase 9 Frozen Model Selection</h3>
+                <table>
+                  <thead>
+                    <tr><th>Blade Row</th><th>Spatial Interpolation</th><th>Axial Extrapolation</th></tr>
+                  </thead>
+                  <tbody>
+                    {FROZEN_REGISTRY_SUMMARY.map((r) => (
+                      <tr key={r.row}><td>{r.row}</td><td>{r.interp}</td><td>{r.extrap}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="card">
+                <h3>Dataset &amp; Geometry Limitations</h3>
+                <ul style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.6, paddingLeft: 18 }}>
+                  <li>Source data: NASA EEE 2-Stage HPT steady-state adiabatic-wall CFD surface outputs (<code>sol_time = 0.0</code>).</li>
+                  <li>Each blade ring replicates the 1 simulated NASA source blade around the X-axis using exact <code>NBLADE</code> counts from <code>blade*.agf</code>.</li>
+                  <li>No solid-blade interior volume mesh, alloy conductivity, or cooling-hole BCs are present in the archives.</li>
+                </ul>
+              </div>
+            </div>
+          </>
+        )}
+
+        {page === "predict" && (
+          <div className="grid-2">
+            <div className="card">
+              <h2>Task-Aware Temperature Prediction (Metres &rarr; Kelvin)</h2>
+              <div className="form-row">
+                <div className="field">
+                  <label>Blade Row</label>
+                  <select value={bladeRow} onChange={(e) => setBladeRow(e.target.value as BladeRow)}>
+                    {ROWS.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Prediction Task</label>
+                  <select value={task} onChange={(e) => setTask(e.target.value as PredictionTask)}>
+                    <option value="interpolation">Spatial Interpolation</option>
+                    <option value="extrapolation">Axial Extrapolation</option>
+                  </select>
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field"><label>X (m)</label><input value={xM} onChange={(e) => setXM(e.target.value)} /></div>
+                <div className="field"><label>Y (m)</label><input value={yM} onChange={(e) => setYM(e.target.value)} /></div>
+                <div className="field"><label>Z (m)</label><input value={zM} onChange={(e) => setZM(e.target.value)} /></div>
+              </div>
+              <button className="btn-primary" onClick={handleSinglePredict}>Predict Single Point</button>
+
+              <div className="field" style={{ marginTop: 18 }}>
+                <label>Batch Coordinates (one <code>x_m, y_m, z_m</code> per line in metres)</label>
+                <textarea rows={4} value={batchText} onChange={(e) => setBatchText(e.target.value)} />
+              </div>
+              <button className="btn-primary" style={{ marginTop: 10 }} onClick={handleBatchPredict}>Run Batch Prediction</button>
+
+              <hr style={{ borderColor: "#1e293b", margin: "20px 0" }} />
+              <h3 style={{ marginBottom: 8 }}>Experimental ThermalPINN v2 Query</h3>
+              <div className="field" style={{ maxWidth: 200, marginBottom: 10 }}>
+                <label>Time t (s) — trained on 0.0 s only</label>
+                <input value={pinnTimeS} onChange={(e) => setPinnTimeS(e.target.value)} />
+              </div>
+              <button className="btn-primary" onClick={handlePinnPredict}>Predict with ThermalPINN v2</button>
+              {pinnError && <div className="err-box">{pinnError}</div>}
+              {pinnResult && (
+                <div className={pinnResult.ood_warning ? "warn-box" : "ok-box"}>
+                  <strong>ThermalPINN v2 (Experimental): {pinnResult.predicted_temperature_K.toFixed(2)} K</strong>
+                  <div style={{ fontSize: 12, marginTop: 4 }}>Status: {pinnResult.prediction_status}</div>
+                  <ul style={{ margin: "6px 0 0 16px", padding: 0, fontSize: 12 }}>
+                    {pinnResult.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="card">
+              <h2>Prediction Output &amp; OOD Coverage</h2>
+              {predError && <div className="err-box">{predError}</div>}
+              {singleResult && (
+                <div>
+                  <div className="stat-val">{singleResult.temperature_K.toFixed(2)} K</div>
+                  <div className="stat-lbl">Model: {singleResult.selected_model} ({singleResult.blade_row} / {singleResult.task})</div>
+                  <p style={{ fontSize: 13, color: "#cbd5e1" }}>
+                    Nearest Training Sample: <strong>{singleResult.nn_dist_mm.toFixed(3)} mm</strong> (Train P95 spacing: {singleResult.train_p95_spacing_mm.toFixed(3)} mm)
+                  </p>
+                  {singleResult.ood_warning ? (
+                    <div className="warn-box"><strong>OOD Warning (Unvalidated Extrapolation):</strong> {singleResult.warnings.join(" ")}</div>
+                  ) : (
+                    <div className="ok-box">Point lies within evaluated training spatial coverage.</div>
+                  )}
+                </div>
+              )}
+              {batchResult && (
+                <div>
+                  <div className="stat-lbl">Batch Model: {batchResult.selected_model} ({batchResult.predictions_K.length} points)</div>
+                  {batchResult.ood_warning && (
+                    <div className="warn-box"><strong>OOD Warning:</strong> {batchResult.warnings.join(" ")}</div>
+                  )}
+                  <table style={{ marginTop: 10 }}>
+                    <thead><tr><th>#</th><th>Pred [K]</th><th>NN Dist [mm]</th><th>In BBox</th></tr></thead>
+                    <tbody>
+                      {batchResult.predictions_K.map((t, i) => (
+                        <tr key={i}>
+                          <td>{i + 1}</td>
+                          <td>{t.toFixed(2)}</td>
+                          <td>{batchResult.nn_dist_mm[i].toFixed(3)}</td>
+                          <td>{batchResult.within_training_bbox[i] ? "Yes" : "No"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {page === "performance" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {modelsStatus && (
+              <div className="card">
+                <h2>ThermalPINN v2 Status &amp; Scientific Validation Limitations</h2>
+                <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
+                  <strong>Availability &ne; Scientific Validation:</strong> Checkpoint loaded=
+                  <strong>{modelsStatus.pinn_v2.available ? "YES" : "NO"}</strong> ({modelsStatus.pinn_v2.parameter_count.toLocaleString()} params,{" "}
+                  {modelsStatus.pinn_v2.device}), Validation Status=<strong>{modelsStatus.pinn_v2.validation_status}</strong>.
+                  <ul style={{ margin: "6px 0 0 16px", padding: 0, fontSize: 12 }}>
+                    {modelsStatus.pinn_v2.limitations.map((l, i) => <li key={i}>{l}</li>)}
+                  </ul>
+                </div>
+                {modelsStatus.pinn_v2.validation_summary.per_blade_row && (
+                  <table>
+                    <thead>
+                      <tr><th>ThermalPINN v2 Held-Out Row</th><th>N</th><th>MAE [K]</th><th>RMSE [K]</th><th>R&sup2;</th><th>Max |Err| [K]</th></tr>
+                    </thead>
+                    <tbody>
+                      {ROWS.map((r) => {
+                        const m = modelsStatus.pinn_v2.validation_summary.per_blade_row?.[r];
+                        return m ? (
+                          <tr key={r}>
+                            <td>{r}</td><td>{m.n}</td><td>{m.mae_K.toFixed(3)}</td>
+                            <td>{m.rmse_K.toFixed(3)}</td>
+                            <td style={{ color: "#f87171", fontWeight: 600 }}>{m.r2.toFixed(3)}</td>
+                            <td>{m.max_abs_err_K.toFixed(3)}</td>
+                          </tr>
+                        ) : null;
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+            <div className="card">
+              <h2>Phase 9 Model Performance Registry (Per-Row Interpolation &amp; Extrapolation)</h2>
+              {registry.length === 0 ? (
+                <div className="warn-box">
+                  <code>aerotwin_model_registry_phase9.json</code> has not been copied to <code>checkpoints/phase9/</code> yet.
+                </div>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Task</th><th>Blade Row</th><th>Selected Model</th>
+                      <th>MAE [K]</th><th>RMSE [K]</th><th>R&sup2;</th><th>Bias [K]</th><th>P95 |Err| [K]</th><th>Pearson r</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {registry.map((e, idx) => (
+                      <tr key={idx}>
+                        <td>{e.task}</td><td>{e.blade_row}</td><td>{e.selected_model}</td>
+                        <td>{e.validation_metrics.MAE_K.toFixed(3)}</td>
+                        <td>{e.validation_metrics.RMSE_K.toFixed(3)}</td>
+                        <td>{e.validation_metrics.R2.toFixed(3)}</td>
+                        <td>{e.validation_metrics.Mean_Bias_K.toFixed(3)}</td>
+                        <td>{e.validation_metrics.P95_Abs_Err_K.toFixed(3)}</td>
+                        <td>{e.validation_metrics.Pearson_r.toFixed(3)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+
+        {page === "history" && (
+          <div className="card">
+            <h2>Prediction History (Session)</h2>
+            {history.length === 0 ? (
+              <p style={{ color: "#94a3b8", fontSize: 13 }}>No predictions recorded in this backend session yet.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr><th>Timestamp (UTC)</th><th>Blade Row</th><th>Task</th><th>Model</th><th>Count</th><th>Mean Pred [K]</th><th>Max NN [mm]</th><th>OOD</th></tr>
+                </thead>
+                <tbody>
+                  {history.map((h, i) => (
+                    <tr key={i}>
+                      <td>{h.timestamp.slice(0, 19)}</td><td>{h.blade_row}</td><td>{h.task}</td>
+                      <td>{h.selected_model}</td><td>{h.count}</td><td>{h.mean_pred_K.toFixed(2)}</td>
+                      <td>{h.max_nn_dist_mm.toFixed(2)}</td><td>{h.ood_warning ? "Yes" : "No"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

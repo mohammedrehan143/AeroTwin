@@ -1,0 +1,72 @@
+{
+  "model_class": "ThermalPINN",
+  "model_config": {
+    "in_dim": 4,
+    "hidden_dim": 128,
+    "num_hidden_layers": 5,
+    "out_dim": 1
+  },
+  "scaler_params": {
+    "x_min": [
+      6.30573779296875,
+      -0.061016937255859376,
+      0.3106716613769531,
+      0.0
+    ],
+    "x_max": [
+      6.49756298828125,
+      0.012240727424621588,
+      0.3812064514160156,
+      1.0
+    ],
+    "T_min": 1166.02490234375,
+    "T_max": 1588.298095703125
+  },
+  "material_params": {
+    "material_name": "Configurable_Reference_Not_From_Dataset",
+    "rho_s": 8190.0,
+    "cp_s": 435.0,
+    "k_s": 21.0,
+    "regime_mode": "steady",
+    "alpha": 5.894488653109343e-06
+  },
+  "metrics_summary": {
+    "split_type": "spanwise_z_holdout_leakage_free",
+    "test_mae_K": 14.575971970331102,
+    "test_rmse_K": 20.049427233243318,
+    "test_r2": 0.9807610332579247,
+    "test_mean_rel_error_pct": 1.0576987587595807,
+    "test_max_abs_error_K": 58.64306640625,
+    "mean_abs_pde_residual_norm": 0.5875489711761475,
+    "per_blade_row": {
+      "Rotor_1": {
+        "n": 525,
+        "mae_K": 17.27392299107143,
+        "rmse_K": 23.19063379327807,
+        "r2": -15.097364819510172,
+        "max_abs_err_K": 57.3834228515625
+      },
+      "Rotor_2": {
+        "n": 525,
+        "mae_K": 10.045368071056547,
+        "rmse_K": 11.847264270608072,
+        "r2": -2.9091229721782037,
+        "max_abs_err_K": 27.8935546875
+      },
+      "Stator_1": {
+        "n": 525,
+        "mae_K": 13.984636811755953,
+        "rmse_K": 17.127018102645426,
+        "r2": -17.19261471184,
+        "max_abs_err_K": 39.7752685546875
+      },
+      "Stator_2": {
+        "n": 525,
+        "mae_K": 16.999960007440475,
+        "rmse_K": 25.227370334709352,
+        "r2": -30.707805374887958,
+        "max_abs_err_K": 58.64306640625
+      }
+    }
+  }
+}

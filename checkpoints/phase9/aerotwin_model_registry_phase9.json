@@ -1,0 +1,162 @@
+[
+  {
+    "blade_row": "Rotor_1",
+    "task": "interpolation",
+    "selected_model": "10-NN",
+    "checkpoint_location": "In-memory KNN fit on benchmark train split",
+    "feature_normalization": "None (raw physical metres)",
+    "target_normalization": "None (raw physical Kelvin)",
+    "validation_metrics": {
+      "MAE_K": 2.952111467633921,
+      "RMSE_K": 3.952277301794816,
+      "R2": 0.5002913284458663,
+      "Mean_Bias_K": 1.3786451822916648,
+      "P95_Abs_Err_K": 8.212229003906252,
+      "Pearson_r": 0.753302895942812
+    },
+    "evaluation_benchmark": "Benchmark A (Buffered Spatial Interpolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  },
+  {
+    "blade_row": "Rotor_2",
+    "task": "interpolation",
+    "selected_model": "5-NN",
+    "checkpoint_location": "In-memory KNN fit on benchmark train split",
+    "feature_normalization": "None (raw physical metres)",
+    "target_normalization": "None (raw physical Kelvin)",
+    "validation_metrics": {
+      "MAE_K": 2.2965845424107183,
+      "RMSE_K": 3.1095722698694854,
+      "R2": 0.710770280005395,
+      "Mean_Bias_K": -0.262639694940482,
+      "P95_Abs_Err_K": 6.4746386718750655,
+      "Pearson_r": 0.8453160275294833
+    },
+    "evaluation_benchmark": "Benchmark A (Buffered Spatial Interpolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  },
+  {
+    "blade_row": "Stator_1",
+    "task": "interpolation",
+    "selected_model": "5-NN",
+    "checkpoint_location": "In-memory KNN fit on benchmark train split",
+    "feature_normalization": "None (raw physical metres)",
+    "target_normalization": "None (raw physical Kelvin)",
+    "validation_metrics": {
+      "MAE_K": 0.7373204985119022,
+      "RMSE_K": 1.743509241151447,
+      "R2": 0.8237349033655096,
+      "Mean_Bias_K": -0.38582254464285487,
+      "P95_Abs_Err_K": 3.224882812499978,
+      "Pearson_r": 0.9151131125532528
+    },
+    "evaluation_benchmark": "Benchmark A (Buffered Spatial Interpolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  },
+  {
+    "blade_row": "Stator_2",
+    "task": "interpolation",
+    "selected_model": "10-NN",
+    "checkpoint_location": "In-memory KNN fit on benchmark train split",
+    "feature_normalization": "None (raw physical metres)",
+    "target_normalization": "None (raw physical Kelvin)",
+    "validation_metrics": {
+      "MAE_K": 2.0087636718750006,
+      "RMSE_K": 2.7344137937501527,
+      "R2": 0.6376696638435351,
+      "Mean_Bias_K": -0.7736431361607179,
+      "P95_Abs_Err_K": 5.464843749999953,
+      "Pearson_r": 0.8469604815428764
+    },
+    "evaluation_benchmark": "Benchmark A (Buffered Spatial Interpolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  },
+  {
+    "blade_row": "Rotor_1",
+    "task": "extrapolation",
+    "selected_model": "Independent_MLP",
+    "checkpoint_location": "checkpoints/phase5_per_row/p7_bmB_extrap_Rotor_1_mlp.pt",
+    "feature_normalization": {
+      "x_min_m": [
+        6.35059375,
+        -0.0099289350509643,
+        0.3240850219726562
+      ],
+      "x_max_m": [
+        6.37240478515625,
+        0.010419028282165498,
+        0.3661904907226562
+      ],
+      "range": "[-1, 1]"
+    },
+    "target_normalization": {
+      "t_mean_K": 1439.3723211528763,
+      "t_std_K": 21.859338520167075,
+      "type": "z-score"
+    },
+    "validation_metrics": {
+      "MAE_K": 4.9285827959656086,
+      "RMSE_K": 6.476313677094824,
+      "R2": 0.4860154198371345,
+      "Mean_Bias_K": -0.07261233052248678,
+      "P95_Abs_Err_K": 14.0598388671875,
+      "Pearson_r": 0.7058790093931981
+    },
+    "evaluation_benchmark": "Benchmark B (Buffered Axial Extrapolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  },
+  {
+    "blade_row": "Rotor_2",
+    "task": "extrapolation",
+    "selected_model": "10-NN",
+    "checkpoint_location": "In-memory KNN fit on benchmark train split",
+    "feature_normalization": "None (raw physical metres)",
+    "target_normalization": "None (raw physical Kelvin)",
+    "validation_metrics": {
+      "MAE_K": 3.971379433283724,
+      "RMSE_K": 4.879755483980303,
+      "R2": 0.8212270188282325,
+      "Mean_Bias_K": 0.12105864025297393,
+      "P95_Abs_Err_K": 10.174340820312544,
+      "Pearson_r": 0.9074676672101056
+    },
+    "evaluation_benchmark": "Benchmark B (Buffered Axial Extrapolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  },
+  {
+    "blade_row": "Stator_1",
+    "task": "extrapolation",
+    "selected_model": "10-NN",
+    "checkpoint_location": "In-memory KNN fit on benchmark train split",
+    "feature_normalization": "None (raw physical metres)",
+    "target_normalization": "None (raw physical Kelvin)",
+    "validation_metrics": {
+      "MAE_K": 2.9101190992890182,
+      "RMSE_K": 3.58697195472085,
+      "R2": 0.019902148395662844,
+      "Mean_Bias_K": 0.48728742972883027,
+      "P95_Abs_Err_K": 7.497092285156212,
+      "Pearson_r": 0.25001604037203623
+    },
+    "evaluation_benchmark": "Benchmark B (Buffered Axial Extrapolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  },
+  {
+    "blade_row": "Stator_2",
+    "task": "extrapolation",
+    "selected_model": "5-NN",
+    "checkpoint_location": "In-memory KNN fit on benchmark train split",
+    "feature_normalization": "None (raw physical metres)",
+    "target_normalization": "None (raw physical Kelvin)",
+    "validation_metrics": {
+      "MAE_K": 3.6370769004216323,
+      "RMSE_K": 5.023508066883082,
+      "R2": -0.3451718813378011,
+      "Mean_Bias_K": 3.14670327484294,
+      "P95_Abs_Err_K": 11.541142578124933,
+      "Pearson_r": 0.5477056327726295
+    },
+    "evaluation_benchmark": "Benchmark B (Buffered Axial Extrapolation)",
+    "known_limitations": "Steady-state CFD surface StaticTemperature[K] surrogate only; not solid-blade thermal validation."
+  }
+]

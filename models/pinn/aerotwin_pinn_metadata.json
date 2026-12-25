@@ -1,0 +1,69 @@
+{
+  "model_class": "ThermalPINN",
+  "model_config": {
+    "in_dim": 4,
+    "hidden_dim": 128,
+    "num_hidden_layers": 5,
+    "out_dim": 1
+  },
+  "scaler_params": {
+    "x_min": [
+      6.3057392578125,
+      -0.06101476287841797,
+      0.3106716613769531,
+      0.0
+    ],
+    "x_max": [
+      6.49756298828125,
+      0.012240727424621588,
+      0.3812064514160156,
+      1.0
+    ],
+    "T_min": 1166.02490234375,
+    "T_max": 1588.2896728515625
+  },
+  "material_params": {
+    "material_name": "Configurable_HPT_Superalloy_Reference",
+    "rho_s": 8190.0,
+    "cp_s": 435.0,
+    "k_s": 21.0,
+    "is_isotropic": true,
+    "regime_mode": "steady",
+    "alpha": 5.894488653109343e-06
+  },
+  "metrics_summary": {
+    "test_mae_K": 127.87706717100171,
+    "test_rmse_K": 144.45109496838975,
+    "test_r2": 0.0009040769404804472,
+    "mean_abs_pde_residual": 0.02480478398501873,
+    "max_abs_pde_residual": 0.06470814347267151,
+    "per_blade_row": {
+      "Rotor_1": {
+        "n_samples": 787,
+        "mae_K": 56.39026235655575,
+        "rmse_K": 58.88579303296031,
+        "r2": -11.008527093121419
+      },
+      "Rotor_2": {
+        "n_samples": 787,
+        "mae_K": 181.64771624592996,
+        "rmse_K": 183.39953809340116,
+        "r2": -52.851807469194576
+      },
+      "Stator_1": {
+        "n_samples": 788,
+        "mae_K": 203.47942604026213,
+        "rmse_K": 203.51573366876957,
+        "r2": -2827.8011985171784
+      },
+      "Stator_2": {
+        "n_samples": 787,
+        "mae_K": 69.89480005286094,
+        "rmse_K": 70.11974948186683,
+        "r2": -153.94474430282574
+      }
+    },
+    "regime_mode": "steady",
+    "seed": 42
+  }
+}

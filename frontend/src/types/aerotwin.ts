@@ -1,0 +1,265 @@
+export type BladeRow = "Stator_1" | "Rotor_1" | "Stator_2" | "Rotor_2";
+export type PredictionTask = "interpolation" | "extrapolation";
+
+export interface HealthResponse {
+  status: string;
+  registry_loaded_from_file: boolean;
+  registry_path: string;
+  models_available: Record<string, Record<string, boolean>>;
+  scientific_scope: string;
+}
+
+export interface GeometryRowData {
+  count: number;
+  x_m: number[];
+  y_m: number[];
+  z_m: number[];
+  T_K: number[];
+}
+
+export interface GeometryResponse {
+  source: string;
+  units: { coordinates: string; temperature: string };
+  rows: Record<BladeRow, GeometryRowData>;
+}
+
+export interface SinglePredictResponse {
+  blade_row: BladeRow;
+  task: PredictionTask;
+  selected_model: string;
+  temperature_K: number;
+  nn_dist_mm: number;
+  train_p95_spacing_mm: number;
+  within_training_bbox: boolean;
+  ood_warning: boolean;
+  warnings: string[];
+  scientific_scope: string;
+}
+
+export interface BatchPredictResponse {
+  blade_row: BladeRow;
+  task: PredictionTask;
+  selected_model: string;
+  predictions_K: number[];
+  nn_dist_mm: number[];
+  train_p95_spacing_mm: number;
+  within_training_bbox: boolean[];
+  ood_warning: boolean;
+  warnings: string[];
+  scientific_scope: string;
+}
+
+export interface RegistryEntry {
+  blade_row: BladeRow;
+  task: PredictionTask;
+  selected_model: string;
+  checkpoint_location: string;
+  evaluation_benchmark: string;
+  known_limitations: string;
+  validation_metrics: {
+    MAE_K: number;
+    RMSE_K: number;
+    R2: number;
+    Mean_Bias_K: number;
+    P95_Abs_Err_K: number;
+    Pearson_r: number;
+  };
+}
+
+export interface HistoryItem {
+  timestamp: string;
+  blade_row: BladeRow;
+  task: PredictionTask;
+  selected_model: string;
+  count: number;
+  mean_pred_K: number;
+  max_nn_dist_mm: number;
+  ood_warning: boolean;
+}
+
+export interface AssemblyRowData {
+  row_id: number;
+  stage: number;
+  row_type: "Stator" | "Rotor";
+  blade_count: number;
+  rpm: number;
+  source_node_count: number;
+  x_range_mm: [number, number];
+  r_range_mm: [number, number];
+  temp_range_K: [number, number];
+  positions_mm: number[];
+  indices: number[];
+  temps_K: number[];
+}
+
+export interface AssemblyResponse {
+  source: string;
+  units: { coordinates: string; temperature: string };
+  x_origin_mm: number;
+  x_extent_mm: [number, number];
+  global_temp_range_K: [number, number];
+  hub_profile_mm: [number, number][];
+  shroud_profile_mm: [number, number][];
+  replication_note: string;
+  rows: Record<BladeRow, AssemblyRowData>;
+}
+
+export type ViewMode =
+  | "assembly"
+  | "stage1"
+  | "stage2"
+  | "Stator_1"
+  | "Rotor_1"
+  | "Stator_2"
+  | "Rotor_2";
+
+export type CameraPreset = "3d" | "2d" | "cross-section" | "thermal";
+
+export interface ThermalPoint {
+  blade_row: BladeRow;
+  node_index: number;
+  x_m: number;
+  y_m: number;
+  z_m: number;
+  T_K: number;
+}
+
+export interface HotspotRegion {
+  region_id: string;
+  blade_row: BladeRow;
+  node_count: number;
+  peak_node_index: number;
+  peak_temp_K: number;
+  mean_temp_K: number;
+  peak_x_m: number;
+  peak_y_m: number;
+  peak_z_m: number;
+  centroid_x_m: number;
+  centroid_y_m: number;
+  centroid_z_m: number;
+}
+
+export interface RowAnalytics {
+  count: number;
+  temp_min_K: number;
+  temp_max_K: number;
+  temp_mean_K: number;
+  temp_std_K: number;
+  temp_median_K: number;
+  temp_p95_K: number;
+  threshold_used_K: number;
+  hottest_point: ThermalPoint;
+  coldest_point: ThermalPoint;
+  hotspot_region_count: number;
+  hotspots: HotspotRegion[];
+  histogram: {
+    counts: number[];
+    bin_edges_K: number[];
+  };
+}
+
+export interface AnalyticsResponse {
+  source: string;
+  units: { coordinates: string; temperature: string; cluster_radius: string };
+  parameters: {
+    threshold_percentile: number;
+    threshold_K_override: number | null;
+    cluster_radius_mm: number;
+  };
+  global_hottest_point: ThermalPoint;
+  global_coldest_point: ThermalPoint;
+  hotspot_regions_total: number;
+  rows: Record<BladeRow, RowAnalytics>;
+  scientific_scope: string;
+}
+
+export interface InspectResponse {
+  blade_row: BladeRow;
+  cfd_node_index: number;
+  x_m: number;
+  y_m: number;
+  z_m: number;
+  temperature_K: number;
+  distance_mm: number;
+  grid_resolution: string;
+}
+
+export type SurfaceFieldMode = "cfd" | "pinn" | "error";
+
+export interface PinnPredictResponse {
+  model_name: string;
+  model_version: string;
+  blade_row: BladeRow | null;
+  coordinates_m: { x_m: number; y_m: number; z_m: number };
+  time_s: number;
+  predicted_temperature_K: number;
+  units: { coordinates: string; time: string; temperature: string };
+  prediction_status: string;
+  ood_warning: boolean;
+  warnings: string[];
+  validation_info: {
+    overall_test_mae_K: number | null;
+    overall_test_rmse_K: number | null;
+    overall_test_r2_note: string;
+    row_mean_baseline_mae_K: number;
+    per_blade_row_metrics: Record<string, number> | null;
+  };
+  scientific_scope: string;
+}
+
+export interface PinnSurfaceRow {
+  pinn_temps_K: number[];
+  abs_error_K: number[];
+  signed_error_K: number[];
+  ood_flags: boolean[];
+  ood_count: number;
+  mae_K: number;
+  rmse_K: number;
+  max_abs_error_K: number;
+  pred_range_K: [number, number];
+}
+
+export interface PinnSurfaceResponse {
+  model_name: string;
+  model_version: string;
+  note: string;
+  global_pred_range_K: [number, number];
+  global_max_abs_error_K: number;
+  rows: Record<BladeRow, PinnSurfaceRow>;
+}
+
+export interface ModelsStatusResponse {
+  pinn_v2: {
+    available: boolean;
+    load_error: string | null;
+    checkpoint_path: string;
+    model_class: string;
+    model_version: string;
+    architecture: Record<string, number> | null;
+    activation: string;
+    parameter_count: number;
+    device: string;
+    units: { inputs: string[]; output: string };
+    training_bounds: {
+      x_min: number[] | null;
+      x_max: number[] | null;
+      T_min_K: number | null;
+      T_max_K: number | null;
+      steady_state_only: boolean;
+    };
+    validation_status: string;
+    validation_summary: {
+      test_mae_K: number | null;
+      test_rmse_K: number | null;
+      global_r2: number | null;
+      row_mean_baseline_mae_K: number;
+      per_row_r2_all_negative: boolean;
+      per_blade_row: Record<string, Record<string, number>> | null;
+    };
+    limitations: string[];
+  };
+  phase9_registry: {
+    loaded_from_file: boolean;
+    entry_count: number;
+  };
+}

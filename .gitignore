@@ -1,1 +1,10 @@
 gitpulse_dev.db
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+__pycache__/
+*.pyc
+.pytest_cache/
+recovery_temp/
+aerotwin_outputs_v2.zip

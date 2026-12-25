@@ -1,0 +1,52 @@
+import type {
+  AnalyticsResponse,
+  AssemblyResponse,
+  BatchPredictResponse,
+  BladeRow,
+  GeometryResponse,
+  HealthResponse,
+  HistoryItem,
+  InspectResponse,
+  ModelsStatusResponse,
+  PinnPredictResponse,
+  PinnSurfaceResponse,
+  PredictionTask,
+  RegistryEntry,
+  SinglePredictResponse,
+} from "../types/aerotwin";
+
+const API_BASE = import.meta.env.VITE_API_URL || "";
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const resp = await fetch(`${API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    ...init,
+  });
+  if (!resp.ok) {
+    const errBody = await resp.json().catch(() => ({ detail: resp.statusText }));
+    throw new Error(errBody.detail || `Request failed (${resp.status})`);
+  }
+  return resp.json() as Promise<T>;
+}
+
+export const api = {
+  health: () => requestJson<HealthResponse>("/api/health"),
+  registry: () => requestJson<{ registry_from_file: boolean; entries: RegistryEntry[] }>("/api/registry"),
+  geometry: (stride = 2) => requestJson<GeometryResponse>(`/api/geometry?stride=${stride}`),
+  assembly: () => requestJson<AssemblyResponse>("/api/assembly"),
+  analytics: (thresholdPercentile = 98, clusterRadiusMm = 4.0) =>
+    requestJson<AnalyticsResponse>(
+      `/api/analytics?threshold_percentile=${thresholdPercentile}&cluster_radius_mm=${clusterRadiusMm}`
+    ),
+  inspect: (payload: { blade_row: BladeRow; x_m: number; y_m: number; z_m: number }) =>
+    requestJson<InspectResponse>("/api/inspect", { method: "POST", body: JSON.stringify(payload) }),
+  modelsStatus: () => requestJson<ModelsStatusResponse>("/api/models/status"),
+  pinnPredict: (payload: { blade_row: BladeRow; x_m: number; y_m: number; z_m: number; time_s: number }) =>
+    requestJson<PinnPredictResponse>("/api/pinn/thermal/predict", { method: "POST", body: JSON.stringify(payload) }),
+  pinnSurface: () => requestJson<PinnSurfaceResponse>("/api/pinn/thermal/surface"),
+  predictSingle: (payload: { blade_row: BladeRow; task: PredictionTask; x_m: number; y_m: number; z_m: number }) =>
+    requestJson<SinglePredictResponse>("/api/predict", { method: "POST", body: JSON.stringify(payload) }),
+  predictBatch: (payload: { blade_row: BladeRow; task: PredictionTask; coordinates_m: number[][] }) =>
+    requestJson<BatchPredictResponse>("/api/predict/batch", { method: "POST", body: JSON.stringify(payload) }),
+  history: () => requestJson<{ items: HistoryItem[] }>("/api/history"),
+};
