@@ -160,3 +160,60 @@ The following are suggested responsibilities; create the modules as the implemen
 ## 4. Current status and scope
 
 This document describes the planned training procedure, not completed model training. The repository's current modelling decision is to begin with transient solid heat conduction and verify the available NASA data before finalizing the PDE, boundary conditions and training configuration. Coupled CHT and thermoelastic stress analysis remain later extensions. Do not claim trained weights, accuracy metrics or convergence until the corresponding experiments have actually been run and recorded.
+
+
+## 11. Current notebook equation and implementation scope
+
+The general candidate equation for transient heat conduction inside a solid blade is:
+
+\[
+\rho_s c_{p,s}\frac{\partial T_s}{\partial t}
+=\nabla\cdot(k_s\nabla T_s)
+\]
+
+For constant, isotropic conductivity:
+
+\[
+\frac{\partial T_s}{\partial t}
+=\alpha\nabla^2T_s,
+\qquad
+\alpha=\frac{k_s}{\rho_s c_{p,s}}
+\]
+
+This is the proposed solid-domain physical model. It must not be described as the equation currently validated by the available dataset: the inspected NASA EEE data are steady-state surface CFD data, with \(t_s=0\) and adiabatic-wall values, rather than transient internal solid-blade temperature measurements.
+
+### Current steady-state notebook residual
+
+In `notebooks/AeroTwin_PINN_Development.ipynb`, the `HeatConductionEquation` implementation has a steady/transient switch. For the current `regime_mode="steady"`, it computes the dimensionless normalized Laplacian residual:
+
+\[
+\hat R_{steady}
+=-\left(
+\frac{\partial^2\hat T_\theta}{\partial\hat x^2}
++
+\frac{\partial^2\hat T_\theta}{\partial\hat y^2}
++
+\frac{\partial^2\hat T_\theta}{\partial\hat z^2}
+\right)
+=-\nabla_{\hat x}^{2}\hat T_\theta
+\]
+
+Here, \(\hat x,\hat y,\hat z\) and \(\hat T\) are normalized coordinates and temperature. The notebook uses this dimensionless residual as a steady-state Laplacian smoothness regularizer. In transient mode, the operator returns the normalized time derivative minus the normalized spatial Laplacian:
+
+\[
+\hat R_{transient}
+=\frac{\partial\hat T_\theta}{\partial\hat t}
+-\nabla_{\hat x}^{2}\hat T_\theta
+\]
+
+The PINN prediction is \(T_\theta(x,y,z,t)\), with four input features \((x,y,z,t)\) and one temperature output. The current v2 network is a Tanh multilayer perceptron with architecture `4 -> 128 x 5 -> 1` (66,817 trainable parameters). PyTorch automatic differentiation is used to calculate derivatives.
+
+### Interpretation and scientific scope
+
+- The normalized steady Laplacian is the physics-based regularization actually implemented for the current steady-state surface-CFD experiment.
+- It is not evidence that the current model solves transient heat conduction inside the blade solid.
+- The CFD target is gas-phase surface `StaticTemperature[K]`; it is not verified solid-metal temperature.
+- The current dataset does not provide transient observations, a solid interior mesh, verified solid material properties or the complete thermal boundary conditions needed for a validated solid heat-transfer solution.
+- Coupled fluid-solid conjugate heat transfer (CHT) and thermoelastic stress analysis remain future extensions requiring additional data and validation.
+
+Report experimental metrics alongside per-blade-row metrics and a baseline. Do not use global R² alone as evidence of local predictive accuracy.
