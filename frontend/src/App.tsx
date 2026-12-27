@@ -73,6 +73,7 @@ export default function App() {
   const [sensorShowSlices, setSensorShowSlices] = useState(true);
   const [sensorShowIr, setSensorShowIr] = useState(true);
   const [sensorShowArrows, setSensorShowArrows] = useState(true);
+  const [sensorShowLabels, setSensorShowLabels] = useState(true);
   const [sensorCutawayPlate, setSensorCutawayPlate] = useState(true);
   const [sensorHoleAngleDeg, setSensorHoleAngleDeg] = useState(30);
   const [sensorResetSignal, setSensorResetSignal] = useState(0);
@@ -792,6 +793,7 @@ export default function App() {
                   showSlices={sensorShowSlices && sensorBrFilter !== "all"}
                   showIrFootprint={sensorShowIr && sensorBrFilter !== "all"}
                   showFlowArrows={sensorShowArrows}
+                  showLabels={sensorShowLabels}
                   cutawayPlate={sensorCutawayPlate}
                   holeInclinationDeg={sensorHoleAngleDeg}
                   selectedPoint={selectedSensorPt}
@@ -799,8 +801,8 @@ export default function App() {
                   onSelectPoint={setSelectedSensorPt}
                 />
 
-                {/* Left Controls for Physical Flat-Plate Film-Cooling Rig */}
-                <div className="hud-panel hud-left" style={{ maxHeight: "calc(100% - 175px)", overflowY: "auto" }}>
+                {/* Left Controls for Physical Flat-Plate Film-Cooling Rig (full height safe — never overlaps observation card) */}
+                <div className="hud-panel hud-left" style={{ bottom: 14, overflowY: "auto", gap: 8, padding: "11px 12px" }}>
                   <div className="hud-heading">Film-Cooling Rig Controls</div>
                   <div>
                     <label className="hud-label">Blowing Ratio (BR)</label>
@@ -857,6 +859,10 @@ export default function App() {
                     <label className="hud-toggle-row">
                       <span>Flow &amp; Jet Arrows</span>
                       <input type="checkbox" checked={sensorShowArrows} onChange={(e) => setSensorShowArrows(e.target.checked)} />
+                    </label>
+                    <label className="hud-toggle-row">
+                      <span>3D Labels</span>
+                      <input type="checkbox" checked={sensorShowLabels} onChange={(e) => setSensorShowLabels(e.target.checked)} />
                     </label>
                     <label className="hud-toggle-row">
                       <span>Cutaway Plate / Plenum</span>
@@ -926,8 +932,8 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Bottom-Left Selected Sensor Point Inspector */}
-                <div className="hud-panel hud-inspect" style={{ width: 272 }}>
+                {/* Bottom-Right Selected Sensor Point Inspector (zero overlap with left panel on laptop screens!) */}
+                <div className="hud-panel hud-inspect" style={{ left: "auto", right: 14, width: 266 }}>
                   <div className="hud-heading">Sensor Observation</div>
                   {selectedSensorPt ? (
                     <>

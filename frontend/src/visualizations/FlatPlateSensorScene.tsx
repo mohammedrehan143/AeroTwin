@@ -35,6 +35,7 @@ interface FlatPlateSensorSceneProps {
   showSlices: boolean;
   showIrFootprint: boolean;
   showFlowArrows: boolean;
+  showLabels: boolean;
   cutawayPlate: boolean;
   holeInclinationDeg: number;
   selectedPoint: SelectedSensorPoint | null;
@@ -143,10 +144,12 @@ function FilmCoolingRigAssembly({
   holeInclinationDeg,
   cutawayPlate,
   showFlowArrows,
+  showLabels,
 }: {
   holeInclinationDeg: number;
   cutawayPlate: boolean;
   showFlowArrows: boolean;
+  showLabels: boolean;
 }) {
   const alphaRad = (holeInclinationDeg * Math.PI) / 180;
   const sinA = Math.sin(alphaRad);
@@ -255,11 +258,13 @@ function FilmCoolingRigAssembly({
             <boxGeometry args={[xt === 0 ? 0.07 : 0.04, 0.008, xt === 0 ? 0.42 : 0.25]} />
             <meshBasicMaterial color={xt === 0 ? "#38bdf8" : "#94a3b8"} />
           </mesh>
-          <Html zIndexRange={[1, 5]} position={[0, 0.08, 0.42]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-            <div style={{ fontSize: 10, color: xt === 0 ? "#7dd3fc" : "#94a3b8", fontWeight: xt === 0 ? 700 : 500, whiteSpace: "nowrap", fontFamily: "ui-monospace, monospace" }}>
-              {xt === 0 ? "X/D=0" : `${xt}`}
-            </div>
-          </Html>
+          {showLabels && (
+            <Html zIndexRange={[1, 5]} position={[0, 0.08, 0.42]} center style={{ pointerEvents: "none" }}>
+              <div style={{ fontSize: 9.5, color: xt === 0 ? "#7dd3fc" : "#94a3b8", fontWeight: xt === 0 ? 700 : 500, whiteSpace: "nowrap", fontFamily: "ui-monospace, monospace" }}>
+                {xt === 0 ? "X/D=0" : `${xt}`}
+              </div>
+            </Html>
+          )}
         </group>
       ))}
 
@@ -302,12 +307,14 @@ function FilmCoolingRigAssembly({
               />
             </mesh>
 
-            {/* Hole spanwise label */}
-            <Html zIndexRange={[1, 5]} position={[X_SHIFT - 1.35, 0.22, zc]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-              <div style={{ fontSize: 9.5, color: "#fde68a", background: "rgba(15,23,42,0.82)", border: "1px solid #d97706", borderRadius: 4, padding: "1px 4px", whiteSpace: "nowrap" }}>
-                Hole {idx + 1} (Z/D={zc > 0 ? `+${zc}` : zc})
-              </div>
-            </Html>
+            {/* Hole spanwise label (fixed pixel size — never balloons when zooming) */}
+            {showLabels && (
+              <Html zIndexRange={[1, 5]} position={[X_SHIFT - 0.15, 0.32, zc]} center style={{ pointerEvents: "none" }}>
+                <div style={{ fontSize: 9, color: "#fde68a", background: "rgba(15,23,42,0.82)", border: "1px solid #d97706", borderRadius: 4, padding: "1px 4px", whiteSpace: "nowrap" }}>
+                  H{idx + 1} ({zc > 0 ? `+${zc}` : zc}D)
+                </div>
+              </Html>
+            )}
 
             {/* Coolant injection direction arrows through each hole */}
             {showFlowArrows && (
@@ -354,11 +361,13 @@ function FilmCoolingRigAssembly({
           <cylinderGeometry args={[0.42, 0.42, 1.3, 24]} />
           <meshStandardMaterial color="#9a3412" metalness={0.65} roughness={0.35} transparent opacity={0.78} />
         </mesh>
-        <Html zIndexRange={[1, 5]} position={[plenumCenterX, Math.min(lowerExitY, plenumCenterY) - 0.72, 0]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-          <div className="callout-badge" style={{ borderColor: "#f97316", padding: "2px 6px" }}>
-            <div className="callout-meta" style={{ color: "#fdba74" }}>Coolant Plenum (Schematic, T<sub>pl</sub>/T<sub>&infin;</sub>&asymp;1.15)</div>
-          </div>
-        </Html>
+        {showLabels && (
+          <Html zIndexRange={[1, 5]} position={[plenumCenterX, Math.min(lowerExitY, plenumCenterY) - 0.65, 0]} center style={{ pointerEvents: "none" }}>
+            <div style={{ fontSize: 9, color: "#fdba74", background: "rgba(15,23,42,0.85)", border: "1px solid #c2410c", borderRadius: 4, padding: "1px 5px", whiteSpace: "nowrap" }}>
+              Plenum (T<sub>pl</sub>/T<sub>&infin;</sub>&asymp;1.15)
+            </div>
+          </Html>
+        )}
       </group>
 
       {/* 5. Mainstream crossflow direction arrows hovering above the upstream plate */}
@@ -381,11 +390,13 @@ function FilmCoolingRigAssembly({
             radius={0.055}
             color="#7dd3fc"
           />
-          <Html zIndexRange={[1, 5]} position={[X_SHIFT - 0.9, 2.95, -0.5]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-            <div className="callout-badge" style={{ borderColor: "#38bdf8", padding: "2px 6px" }}>
-              <div className="callout-meta" style={{ color: "#bae6fd" }}>Mainstream Crossflow U<sub>&infin;</sub> &rarr;</div>
-            </div>
-          </Html>
+          {showLabels && (
+            <Html zIndexRange={[1, 5]} position={[X_SHIFT - 1.8, 3.05, 0]} center style={{ pointerEvents: "none" }}>
+              <div style={{ fontSize: 9.5, color: "#bae6fd", background: "rgba(15,23,42,0.85)", border: "1px solid #0284c7", borderRadius: 4, padding: "2px 6px", whiteSpace: "nowrap" }}>
+                U<sub>&infin;</sub> Mainstream &rarr;
+              </div>
+            </Html>
+          )}
         </group>
       )}
 
@@ -394,23 +405,29 @@ function FilmCoolingRigAssembly({
         <FlowArrow3D start={[0, 0, 0]} direction={[1, 0, 0]} length={1.25} radius={0.032} color="#ef4444" />
         <FlowArrow3D start={[0, 0, 0]} direction={[0, 1, 0]} length={1.25} radius={0.032} color="#22c55e" />
         <FlowArrow3D start={[0, 0, 0]} direction={[0, 0, 1]} length={1.15} radius={0.032} color="#3b82f6" />
-        <Html zIndexRange={[1, 5]} position={[1.55, 0.05, 0]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-          <span style={{ fontSize: 10, color: "#fca5a5", fontWeight: 700, fontFamily: "ui-monospace, monospace" }}>+X/D</span>
-        </Html>
-        <Html zIndexRange={[1, 5]} position={[0, 1.55, 0]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-          <span style={{ fontSize: 10, color: "#86efac", fontWeight: 700, fontFamily: "ui-monospace, monospace" }}>+Y/D</span>
-        </Html>
-        <Html zIndexRange={[1, 5]} position={[0, 0.05, 1.45]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-          <span style={{ fontSize: 10, color: "#93c5fd", fontWeight: 700, fontFamily: "ui-monospace, monospace" }}>+Z/D</span>
-        </Html>
+        {showLabels && (
+          <>
+            <Html zIndexRange={[1, 5]} position={[1.55, 0.05, 0]} center style={{ pointerEvents: "none" }}>
+              <span style={{ fontSize: 9.5, color: "#fca5a5", fontWeight: 700, fontFamily: "ui-monospace, monospace" }}>+X</span>
+            </Html>
+            <Html zIndexRange={[1, 5]} position={[0, 1.55, 0]} center style={{ pointerEvents: "none" }}>
+              <span style={{ fontSize: 9.5, color: "#86efac", fontWeight: 700, fontFamily: "ui-monospace, monospace" }}>+Y</span>
+            </Html>
+            <Html zIndexRange={[1, 5]} position={[0, 0.05, 1.45]} center style={{ pointerEvents: "none" }}>
+              <span style={{ fontSize: 9.5, color: "#93c5fd", fontWeight: 700, fontFamily: "ui-monospace, monospace" }}>+Z</span>
+            </Html>
+          </>
+        )}
       </group>
 
-      {/* X/D = 0 datum badge */}
-      <Html zIndexRange={[1, 5]} position={[X_SHIFT, 0.35, -PLATE_Z_MAX + 0.4]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-        <div className="callout-badge" style={{ borderColor: "#38bdf8", padding: "2px 6px" }}>
-          <div className="callout-meta" style={{ color: "#bae6fd" }}>X/D = 0 Injection Datum</div>
-        </div>
-      </Html>
+      {/* X/D = 0 datum badge anchored cleanly at far back edge */}
+      {showLabels && (
+        <Html zIndexRange={[1, 5]} position={[X_SHIFT, 0.25, -PLATE_Z_MAX - 0.15]} center style={{ pointerEvents: "none" }}>
+          <div style={{ fontSize: 9, color: "#bae6fd", background: "rgba(15,23,42,0.85)", border: "1px solid #0284c7", borderRadius: 4, padding: "1px 5px", whiteSpace: "nowrap" }}>
+            X/D = 0
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -470,7 +487,7 @@ function IRWallFootprintMesh({ grid }: { grid: Stage3IRWallFootprint }) {
 }
 
 /** Strictly non-extrapolating 2D Delaunay linear-interpolated measured plane slice. */
-function MeasuredPlaneSliceMesh({ slice }: { slice: Stage3SensorSlice }) {
+function MeasuredPlaneSliceMesh({ slice, showLabels }: { slice: Stage3SensorSlice; showLabels: boolean }) {
   const geo = useMemo(() => {
     const n = slice.vertex_count;
     const positions = new Float32Array(n * 3);
@@ -502,10 +519,10 @@ function MeasuredPlaneSliceMesh({ slice }: { slice: Stage3SensorSlice }) {
       <mesh geometry={geo}>
         <meshBasicMaterial color="#e2e8f0" wireframe transparent opacity={0.08} depthWrite={false} />
       </mesh>
-      {slice.kind === "xplane" && (
-        <Html zIndexRange={[1, 5]} position={[slice.plane_value_D + X_SHIFT, 3.35, 0]} center distanceFactor={16} style={{ pointerEvents: "none" }}>
-          <div style={{ fontSize: 9.5, color: "#e2e8f0", background: "rgba(15,23,42,0.78)", border: "1px solid #475569", borderRadius: 4, padding: "1px 4px", whiteSpace: "nowrap" }}>
-            X/D={slice.plane_value_D.toFixed(0)}
+      {showLabels && slice.kind === "xplane" && (
+        <Html zIndexRange={[1, 5]} position={[slice.plane_value_D + X_SHIFT, 3.2, -1.9]} center style={{ pointerEvents: "none" }}>
+          <div style={{ fontSize: 9, color: "#e2e8f0", background: "rgba(15,23,42,0.8)", border: "1px solid #475569", borderRadius: 4, padding: "1px 4px", whiteSpace: "nowrap" }}>
+            X={slice.plane_value_D.toFixed(0)}D
           </div>
         </Html>
       )}
@@ -633,6 +650,7 @@ export function FlatPlateSensorScene({
   showSlices,
   showIrFootprint,
   showFlowArrows,
+  showLabels,
   cutawayPlate,
   holeInclinationDeg,
   selectedPoint,
@@ -688,6 +706,7 @@ export function FlatPlateSensorScene({
           holeInclinationDeg={holeInclinationDeg}
           cutawayPlate={cutawayPlate}
           showFlowArrows={showFlowArrows}
+          showLabels={showLabels}
         />
 
         {/* 2. Optional real IR_data.zip wall film-cooling effectiveness footprint */}
@@ -701,7 +720,7 @@ export function FlatPlateSensorScene({
             {slicesData.slices
               .filter((sl) => planeFilter === "all" || (planeFilter === "centerline" ? sl.kind === "centerline" : sl.kind === "xplane"))
               .map((sl) => (
-                <MeasuredPlaneSliceMesh key={sl.name} slice={sl} />
+                <MeasuredPlaneSliceMesh key={sl.name} slice={sl} showLabels={showLabels} />
               ))}
           </group>
         )}
