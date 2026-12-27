@@ -1,0 +1,344 @@
+{
+  "timestamp_utc": "2026-12-27T16:45:50.354372+00:00",
+  "milestone": "Stage 2 Thermal PINN LOPO Robustness Validation (X/D=3.0 & X/D=6.0)",
+  "preserved_checkpoint_hashes": {
+    "before": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a7702e75a7f9777043dfd79d1ffa7d9cc98f94d2d15a6cbcd",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff4e7eac653babfb14dc60477ddb885e920a746f5a321d582c",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387a7782a83aee45dc765b3205c705ec0c26c8e5cb0aacbfbd5",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e7e4d6126448a163f7ef55fe3a78461ab7dad13e881fbc987"
+    },
+    "after": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a7702e75a7f9777043dfd79d1ffa7d9cc98f94d2d15a6cbcd",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff4e7eac653babfb14dc60477ddb885e920a746f5a321d582c",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387a7782a83aee45dc765b3205c705ec0c26c8e5cb0aacbfbd5",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e7e4d6126448a163f7ef55fe3a78461ab7dad13e881fbc987"
+    },
+    "all_unchanged": true
+  },
+  "dataset_coverage_audit": {
+    "xTprobe centerline BR=1 - website.dat": {
+      "rows": 1048,
+      "n_unique_x_over_d": 40,
+      "has_exact_3.0": false,
+      "has_exact_6.0": true,
+      "counts_near_3.0_band": 64,
+      "counts_near_6.0_band": 40,
+      "x_planes_sample": [
+        -1.333,
+        -1.067,
+        -0.8,
+        -0.533,
+        -0.267,
+        0.0,
+        0.267,
+        0.533,
+        0.8,
+        1.0,
+        1.067,
+        1.333,
+        1.6,
+        1.867,
+        2.0
+      ]
+    },
+    "xTprobe centerline BR=2 - website.dat": {
+      "rows": 1582,
+      "n_unique_x_over_d": 39,
+      "has_exact_3.0": false,
+      "has_exact_6.0": true,
+      "counts_near_3.0_band": 68,
+      "counts_near_6.0_band": 52,
+      "x_planes_sample": [
+        -1.333,
+        -1.067,
+        -0.8,
+        -0.533,
+        -0.267,
+        0.0,
+        0.267,
+        0.533,
+        0.8,
+        1.067,
+        1.333,
+        1.6,
+        2.0,
+        2.4,
+        2.667
+      ]
+    },
+    "xTprobe xplanes BR=1 - website.dat": {
+      "rows": 3680,
+      "n_unique_x_over_d": 5,
+      "has_exact_3.0": true,
+      "has_exact_6.0": true,
+      "counts_near_3.0_band": 462,
+      "counts_near_6.0_band": 672,
+      "x_planes_sample": [
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        10.0
+      ]
+    },
+    "xTprobe xplanes BR=2 - website.dat": {
+      "rows": 4685,
+      "n_unique_x_over_d": 5,
+      "has_exact_3.0": true,
+      "has_exact_6.0": true,
+      "counts_near_3.0_band": 630,
+      "counts_near_6.0_band": 1050,
+      "x_planes_sample": [
+        2.0,
+        3.0,
+        4.0,
+        6.0,
+        10.0
+      ]
+    }
+  },
+  "split_manifests": {
+    "X3_holdout": {
+      "band_X_over_D": [
+        2.8,
+        3.2
+      ],
+      "train_count": 9771,
+      "test_count": 1224,
+      "duplicate_overlap": 0,
+      "test_by_br_kind": {
+        "BR=1_centerline": 64,
+        "BR=1_xplanes": 462,
+        "BR=2_centerline": 68,
+        "BR=2_xplanes": 630
+      }
+    },
+    "X6_holdout": {
+      "band_X_over_D": [
+        5.8,
+        6.2
+      ],
+      "train_count": 9181,
+      "test_count": 1814,
+      "duplicate_overlap": 0,
+      "test_by_br_kind": {
+        "BR=1_centerline": 40,
+        "BR=1_xplanes": 672,
+        "BR=2_centerline": 52,
+        "BR=2_xplanes": 1050
+      }
+    }
+  },
+  "lopo_metrics": {
+    "X3_holdout": {
+      "BR=1": {
+        "Thermal_PINN_3D": {
+          "n": 526,
+          "mae": 0.048711349469678936,
+          "rmse": 0.08069193458703762,
+          "r2": 0.9124058688800778,
+          "bias": -0.014811017092707494,
+          "p95_abs_err": 0.19647654221057892
+        },
+        "Baseline_IDW_Interp": {
+          "n": 526,
+          "mae": 0.12391528556917256,
+          "rmse": 0.20399592352657248,
+          "r2": 0.44016798418502556,
+          "bias": 0.08320919912359381,
+          "p95_abs_err": 0.4920588810378231
+        },
+        "Baseline_5NN_4D": {
+          "n": 526,
+          "mae": 0.13156110570342205,
+          "rmse": 0.22346950145546396,
+          "r2": 0.328182559987916,
+          "bias": 0.09474134144486693,
+          "p95_abs_err": 0.5716300000000001
+        }
+      },
+      "BR=2": {
+        "Thermal_PINN_3D": {
+          "n": 698,
+          "mae": 0.040577575597230894,
+          "rmse": 0.06363410389434629,
+          "r2": 0.9465443441535122,
+          "bias": 0.005165864021926349,
+          "p95_abs_err": 0.1518850549917221
+        },
+        "Baseline_IDW_Interp": {
+          "n": 698,
+          "mae": 0.11306677111622043,
+          "rmse": 0.20392633798354892,
+          "r2": 0.45101505123911523,
+          "bias": 0.08481858612166804,
+          "p95_abs_err": 0.4845708839252978
+        },
+        "Baseline_5NN_4D": {
+          "n": 698,
+          "mae": 0.10442091977077364,
+          "rmse": 0.19290784305883568,
+          "r2": 0.5087375529926874,
+          "bias": 0.0756637346704871,
+          "p95_abs_err": 0.4813439999999999
+        }
+      }
+    },
+    "X6_holdout": {
+      "BR=1": {
+        "Thermal_PINN_3D": {
+          "n": 712,
+          "mae": 0.03957189063771923,
+          "rmse": 0.050582899722696015,
+          "r2": 0.9141876499826501,
+          "bias": 0.021023316017780413,
+          "p95_abs_err": 0.10059794084310517
+        },
+        "Baseline_IDW_Interp": {
+          "n": 712,
+          "mae": 0.15342849262511787,
+          "rmse": 0.2141818585691886,
+          "r2": -0.538536192077191,
+          "bias": 0.14726579231145737,
+          "p95_abs_err": 0.4429876264828831
+        },
+        "Baseline_5NN_4D": {
+          "n": 712,
+          "mae": 0.15971088651685392,
+          "rmse": 0.22259597206646506,
+          "r2": -0.661793110050579,
+          "bias": 0.15360211629213483,
+          "p95_abs_err": 0.4536485
+        }
+      },
+      "BR=2": {
+        "Thermal_PINN_3D": {
+          "n": 1102,
+          "mae": 0.029452499362560454,
+          "rmse": 0.04048271538953673,
+          "r2": 0.9171622171115322,
+          "bias": -0.00885082013004618,
+          "p95_abs_err": 0.08840435223746303
+        },
+        "Baseline_IDW_Interp": {
+          "n": 1102,
+          "mae": 0.10235370657790543,
+          "rmse": 0.1450386680785258,
+          "r2": -0.06330241928239833,
+          "bias": 0.062024114730221076,
+          "p95_abs_err": 0.337496118021431
+        },
+        "Baseline_5NN_4D": {
+          "n": 1102,
+          "mae": 0.09793592667876587,
+          "rmse": 0.14046799066300683,
+          "r2": 0.0026583950962225655,
+          "bias": 0.05804054918330309,
+          "p95_abs_err": 0.34245045
+        }
+      }
+    }
+  },
+  "original_v1_x4_metrics_reference": {
+    "BR=1": {
+      "Thermal_PINN_3D": {
+        "n": 578,
+        "mae": 0.03219257915464734,
+        "rmse": 0.05413537511293066,
+        "r2": 0.9403347032318733,
+        "bias": 0.010516347181119722,
+        "p95_abs_err": 0.12636640384125702
+      },
+      "Baseline_5NN_4D": {
+        "n": 578,
+        "mae": 0.10337987024221454,
+        "rmse": 0.16843398640924326,
+        "r2": 0.4224109395310299,
+        "bias": 0.05185699134948098,
+        "p95_abs_err": 0.40696999999999994
+      },
+      "Baseline_IDW_Interp": {
+        "n": 578,
+        "mae": 0.09816715066481832,
+        "rmse": 0.16344888367706353,
+        "r2": 0.456094535858656,
+        "bias": 0.04996222551052189,
+        "p95_abs_err": 0.38411630798111107
+      }
+    },
+    "BR=2": {
+      "Thermal_PINN_3D": {
+        "n": 712,
+        "mae": 0.039103061297456866,
+        "rmse": 0.056324408721267934,
+        "r2": 0.9352593651695993,
+        "bias": -0.003990016226899758,
+        "p95_abs_err": 0.1243015823101997
+      },
+      "Baseline_5NN_4D": {
+        "n": 712,
+        "mae": 0.09299581825842695,
+        "rmse": 0.15597260889211922,
+        "r2": 0.5035444798647944,
+        "bias": 0.011038693539325834,
+        "p95_abs_err": 0.37815599999999994
+      },
+      "Baseline_IDW_Interp": {
+        "n": 712,
+        "mae": 0.09098686629018064,
+        "rmse": 0.15158688658130193,
+        "r2": 0.5310711666352647,
+        "bias": 0.008584998958989462,
+        "p95_abs_err": 0.3597299247818994
+      }
+    }
+  },
+  "physics_residual_report": {
+    "X3_holdout": {
+      "BR=1": {
+        "n_in_piv_box": 526,
+        "mean_abs": 0.09132715314626694,
+        "median_abs": 0.010412348434329033,
+        "p95_abs": 0.39415233582258224,
+        "jet_core_Y_le_1.5_mean_abs": 0.1037868782877922,
+        "outer_Y_gt_1.5_mean_abs": 0.004486657679080963,
+        "learned_inv_pe_eff": 0.009001840837299824,
+        "implied_pe_eff": 111.08838937214071
+      },
+      "BR=2": {
+        "n_in_piv_box": 698,
+        "mean_abs": 0.17151807248592377,
+        "median_abs": 0.02409501001238823,
+        "p95_abs": 0.7238189578056335,
+        "jet_core_Y_le_1.5_mean_abs": 0.2529120147228241,
+        "outer_Y_gt_1.5_mean_abs": 0.014202149584889412,
+        "learned_inv_pe_eff": 0.009001840837299824,
+        "implied_pe_eff": 111.08838937214071
+      }
+    },
+    "X6_holdout": {
+      "BR=1": {
+        "n_in_piv_box": 712,
+        "mean_abs": 0.02742176316678524,
+        "median_abs": 0.011967002414166927,
+        "p95_abs": 0.09942825958132724,
+        "jet_core_Y_le_1.5_mean_abs": 0.03744916990399361,
+        "outer_Y_gt_1.5_mean_abs": 0.011200966313481331,
+        "learned_inv_pe_eff": 0.00875132903456688,
+        "implied_pe_eff": 114.26835810310634
+      },
+      "BR=2": {
+        "n_in_piv_box": 1102,
+        "mean_abs": 0.055616263300180435,
+        "median_abs": 0.03771655261516571,
+        "p95_abs": 0.1653444126248362,
+        "jet_core_Y_le_1.5_mean_abs": 0.05581339821219444,
+        "outer_Y_gt_1.5_mean_abs": 0.05544012412428856,
+        "learned_inv_pe_eff": 0.00875132903456688,
+        "implied_pe_eff": 114.26835810310634
+      }
+    }
+  },
+  "pe_eff_note": "Learned scalar 1/Pe_eff is an effective turbulent closure, NOT molecular thermal diffusivity."
+}

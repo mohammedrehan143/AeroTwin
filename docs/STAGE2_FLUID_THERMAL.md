@@ -142,3 +142,22 @@ Implemented in [src/models/thermal_advection_diffusion_pinn.py](file:///D:/agy/A
 - **Held-out energy residual (`N = 1,290` inside PIV box):** `mean = 0.0875`, **`median = 0.0343`**, `P95 = 0.3387`.
 - **Saved artifacts:** `results/fluid_thermal_pinn/thermal_pinn_v1/` (checkpoint, config, history, split manifest, physics residual report, validation metrics, 2× `300 DPI` PNG figures).
 - **Explicit limits:** Measured `theta` is sparse (`1` centerline + `5` cross-planes per BR); **not** full-volume 3D thermal validation, **not** CHT, **not** dimensional SI temperature (missing `T_inf, T_cool, D, U_inf`), and **not** rotating **EEE-HPT** turbine-blade validation.
+
+---
+
+## 8. Thermal PINN LOPO Spatial Robustness Validation Verdict: **PASS** *(Across `X/D = 3.0, 4.0, 6.0` & `BR = 1, 2`)*
+
+Executed via [validation/run_thermal_robustness_lopo.py](file:///D:/agy/AeroTwin/validation/run_thermal_robustness_lopo.py) using **separate** leave-one-plane-out models for `X/D = 3.0` (`[2.8, 3.2]`) and `X/D = 6.0` (`[5.8, 6.2]`). All **4** prior checkpoints verified **SHA-256 unchanged** (`piv_3d_br1_fourier_pinn_v2.pt`, `cross_br_fourier_pinn_br1_only.pt`, `br_conditioned_fourier_pinn_3d.pt`, `thermal_adv_diff_pinn_v1.pt`).
+
+| Held-Out Plane | BR | `n` | **`Thermal_PINN_3D`** (`RMSE / R²`) | `Baseline_IDW` (`RMSE / R²`) | `Baseline_5NN` (`RMSE`) | Gain vs `IDW` |
+|---|---|---:|---:|---:|---:|---|
+| **`X/D = 3.0`** *(LOPO)* | `BR=1` | `526` | **`0.0807` / `+0.9124`** | `0.2040` / `+0.4402` | `0.2235` | **`2.53×` lower** |
+| **`X/D = 3.0`** *(LOPO)* | `BR=2` | `698` | **`0.0636` / `+0.9465`** | `0.2039` / `+0.4510` | `0.1929` | **`3.21×` lower** |
+| **`X/D = 4.0`** *(v1 orig)* | `BR=1` | `578` | **`0.0541` / `+0.9403`** | `0.1634` / `+0.4561` | `0.1684` | **`3.02×` lower** |
+| **`X/D = 4.0`** *(v1 orig)* | `BR=2` | `712` | **`0.0563` / `+0.9353`** | `0.1516` / `+0.5311` | `0.1560` | **`2.69×` lower** |
+| **`X/D = 6.0`** *(LOPO)* | `BR=1` | `712` | **`0.0506` / `+0.9142`** | `0.2142` / **`-0.5385`** | `0.2226` | **`4.23×` lower** |
+| **`X/D = 6.0`** *(LOPO)* | `BR=2` | `1,102` | **`0.0405` / `+0.9172`** | `0.1450` / **`-0.0633`** | `0.1405` | **`3.58×` lower** |
+
+- **Stability of learned turbulent closure `Pe_eff`:** `111.1` (`X=3.0`), `107.6` (`X=4.0`), `114.3` (`X=6.0`) — consistent within `±3%` across 3 independent holdouts (still an effective turbulent parameter, **not** molecular diffusivity!).
+- **Physical residual structure:** Residuals peak in the high-gradient jet core (`X=3.0, BR=2`: `0.2529` core vs `0.0142` outer; `X=3.0, BR=1`: `0.1038` core vs `0.0045` outer) and decay downstream by `X=6.0` (`0.0274` `BR=1`, `0.0556` `BR=2`).
+- **Artifacts:** `results/fluid_thermal_pinn/thermal_robustness_v1/` (`thermal_robustness_verdict.json`, `lopo_rmse_comparison_x3_x4_x6.png`, `lopo_parity_x3_x6.png`, separate LOPO checkpoints).
