@@ -116,3 +116,29 @@ Implemented separately in [src/models/br_conditioned_pinn.py](file:///D:/agy/Aer
 - Monotonic jet-core response (`X/D=3.003, Y/D=0.613, Z/D=0.0`): `U/Uinf: 1.428 → 1.986`, `V/Uinf: 0.272 → 0.722` across `BR = 1.0 → 2.0`; freestream (`Y/D=4.0`) invariant (`U: 0.930 → 0.948`).
 - **Limits:** Intermediate `BR` values (e.g., `1.5`) are **NOT experimentally validated** by two-BR training alone; continuity loss only (not full Navier–Stokes momentum); flat-plate velocity only (no `T`, `p`, or rotating EEE-HPT blade).
 - **Saved artifacts:** `results/fluid_thermal_pinn/br_conditioned/` (checkpoint, JSON metrics, history, 3× `300 DPI` PNG figures).
+
+---
+
+## 7. One-Way Coupled 3D Thermal Advection–Diffusion PINN Verdict: **PASS** *(Sparse Flat-Plate `theta`; Not Full CHT / Turbine Blade)*
+
+Implemented in [src/models/thermal_advection_diffusion_pinn.py](file:///D:/agy/AeroTwin/src/models/thermal_advection_diffusion_pinn.py) (`33,122` params) and executed via [validation/run_one_way_thermal_pinn.py](file:///D:/agy/AeroTwin/validation/run_one_way_thermal_pinn.py):
+- **Frozen velocity coupling:** Loaded `br_conditioned_fourier_pinn_3d.pt` (`requires_grad=False`, `.eval()`); all 3 velocity checkpoint SHA-256 hashes and every velocity weight tensor verified **bit-identical** after training.
+- **Exact per-file wire offset & axis transform:** `(X_PIV, Y_PIV, Z_PIV)_thermal = (x, z_temp, +y)_Anem` with verified offsets **`+0.1333 D`** (`BR=1/2` centerline, `BR=2` xplanes) and **`+0.0500 D`** (`BR=1` xplanes).
+- **Strict leakage-free split:** Held out **`X_PIV ∈ [3.8, 4.2]`** across BOTH `centerline` & `xplanes` at BOTH `BR=1` & `BR=2` (`train = 9,705`, `held_out_test = 1,290`, **`duplicate_overlap = 0`**; note `10,995` raw rows contain `7,528` unique `coord_uid`s due to `uv`/`uw` dual-pass zones within the same planes, with zero cross-split overlap).
+- **Governing dimensionless steady equation:** $\mathbf{u}^*_{\text{PIV}} \cdot \nabla^*\theta_\phi - \frac{1}{\mathrm{Pe}_{\mathrm{eff}}}\nabla^{*2}\theta_\phi = 0$ *(learned effective turbulent closure `1/Pe_eff = 0.00929`, `Pe_eff ≈ 107.6`; not molecular diffusivity)*.
+
+### Held-Out Experimental `theta` Benchmark (`X/D ∈ [3.8, 4.2]`, Exact Same Coordinates)
+
+| Regime | Model | `n` | MAE | RMSE | R² | Bias | P95 \|Err\| |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **`BR=1`** | **`Thermal_PINN_3D`** | `578` | **`0.0322`** | **`0.0541`** | **`+0.9403`** | **`+0.0105`** | **`0.1264`** |
+| `BR=1` | `Baseline_IDW_Interp` | `578` | `0.0982` | `0.1634` | `+0.4561` | `+0.0500` | `0.3841` |
+| `BR=1` | `Baseline_5NN_4D` | `578` | `0.1034` | `0.1684` | `+0.4224` | `+0.0519` | `0.4070` |
+| **`BR=2`** | **`Thermal_PINN_3D`** | `712` | **`0.0391`** | **`0.0563`** | **`+0.9353`** | **`-0.0040`** | **`0.1243`** |
+| `BR=2` | `Baseline_IDW_Interp` | `712` | `0.0910` | `0.1516` | `+0.5311` | `+0.0086` | `0.3597` |
+| `BR=2` | `Baseline_5NN_4D` | `712` | `0.0930` | `0.1560` | `+0.5035` | `+0.0110` | `0.3782` |
+
+- **`3.02×` (`BR=1`) & `2.69×` (`BR=2`) lower RMSE vs IDW interpolation** across the `2.0 D` streamwise gap.
+- **Held-out energy residual (`N = 1,290` inside PIV box):** `mean = 0.0875`, **`median = 0.0343`**, `P95 = 0.3387`.
+- **Saved artifacts:** `results/fluid_thermal_pinn/thermal_pinn_v1/` (checkpoint, config, history, split manifest, physics residual report, validation metrics, 2× `300 DPI` PNG figures).
+- **Explicit limits:** Measured `theta` is sparse (`1` centerline + `5` cross-planes per BR); **not** full-volume 3D thermal validation, **not** CHT, **not** dimensional SI temperature (missing `T_inf, T_cool, D, U_inf`), and **not** rotating **EEE-HPT** turbine-blade validation.

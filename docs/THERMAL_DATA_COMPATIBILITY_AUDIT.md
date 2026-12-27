@@ -89,3 +89,5 @@ Both blowing ratios exhibit consistent heating (`T_pl / T_inf ≈ 1.15`) and low
 
 ## 8. Final Scientific Verdict: **PARTIAL**
 Integration of **Anemometry `theta` (at `z/D_temperature`)** with the **3D `PIV` velocity PINN** is scientifically **feasible** as a **one-way coupled dimensionless advection–diffusion film-cooling study** on the NASA flat-plate rig (`BR=1` & `BR=2`). It is **not** a bias-free velocity merge, **not** a full 3D thermally validated dataset, and **not** a conjugate heat-transfer or rotating turbine-blade validation.
+
+> **Executed Update:** Completed in [validation/run_one_way_thermal_pinn.py](file:///D:/agy/AeroTwin/validation/run_one_way_thermal_pinn.py) (`results/fluid_thermal_pinn/thermal_pinn_v1/`): achieved held-out `X/D ∈ [3.8, 4.2]` **`R² = +0.9403` (`BR=1`, `3.02×` lower RMSE vs IDW)** and **`R² = +0.9353` (`BR=2`, `2.69×` lower RMSE vs IDW)** using exact per-file `z/D_temperature` offsets and bit-exact frozen `BR_Conditioned_PINN` velocities.

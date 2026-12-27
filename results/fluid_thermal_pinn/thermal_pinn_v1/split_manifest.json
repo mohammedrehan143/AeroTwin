@@ -1,0 +1,25 @@
+{
+  "holdout_rule": "X_piv in [3.8, 4.2] across BOTH centerline and xplanes at BOTH BR=1 and BR=2",
+  "train_count": 9705,
+  "test_count": 1290,
+  "train_by_br_kind": {
+    "BR=1_centerline": 1016,
+    "BR=1_xplanes": 3134,
+    "BR=2_centerline": 1542,
+    "BR=2_xplanes": 4013
+  },
+  "test_by_br_kind": {
+    "BR=1_centerline": 32,
+    "BR=1_xplanes": 546,
+    "BR=2_centerline": 40,
+    "BR=2_xplanes": 672
+  },
+  "duplicate_coords_across_split": 0,
+  "wire_offsets_applied_D": {
+    "xTprobe centerline BR=1 - website.dat": 0.1333,
+    "xTprobe centerline BR=2 - website.dat": 0.1333,
+    "xTprobe xplanes BR=1 - website.dat": 0.05,
+    "xTprobe xplanes BR=2 - website.dat": 0.1333
+  },
+  "velocity_checkpoint_unchanged": true
+}

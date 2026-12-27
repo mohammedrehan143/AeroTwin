@@ -1,0 +1,8 @@
+{
+  "n_eval_in_piv_box": 1290,
+  "mean_abs_energy_res": 0.08747728168964386,
+  "median_abs_energy_res": 0.03430432826280594,
+  "p95_abs_energy_res": 0.3387222737073897,
+  "learned_inv_pe_eff": 0.009292533621191978,
+  "implied_pe_eff": 107.61327758012753
+}

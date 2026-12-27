@@ -1,0 +1,90 @@
+{
+  "timestamp_utc": "2026-12-27T16:40:40.330642+00:00",
+  "held_out_metrics": {
+    "BR=1": {
+      "Thermal_PINN_3D": {
+        "n": 578,
+        "mae": 0.03219257915464734,
+        "rmse": 0.05413537511293066,
+        "r2": 0.9403347032318733,
+        "bias": 0.010516347181119722,
+        "p95_abs_err": 0.12636640384125702
+      },
+      "Baseline_5NN_4D": {
+        "n": 578,
+        "mae": 0.10337987024221454,
+        "rmse": 0.16843398640924326,
+        "r2": 0.4224109395310299,
+        "bias": 0.05185699134948098,
+        "p95_abs_err": 0.40696999999999994
+      },
+      "Baseline_IDW_Interp": {
+        "n": 578,
+        "mae": 0.09816715066481832,
+        "rmse": 0.16344888367706353,
+        "r2": 0.456094535858656,
+        "bias": 0.04996222551052189,
+        "p95_abs_err": 0.38411630798111107
+      }
+    },
+    "BR=2": {
+      "Thermal_PINN_3D": {
+        "n": 712,
+        "mae": 0.039103061297456866,
+        "rmse": 0.056324408721267934,
+        "r2": 0.9352593651695993,
+        "bias": -0.003990016226899758,
+        "p95_abs_err": 0.1243015823101997
+      },
+      "Baseline_5NN_4D": {
+        "n": 712,
+        "mae": 0.09299581825842695,
+        "rmse": 0.15597260889211922,
+        "r2": 0.5035444798647944,
+        "bias": 0.011038693539325834,
+        "p95_abs_err": 0.37815599999999994
+      },
+      "Baseline_IDW_Interp": {
+        "n": 712,
+        "mae": 0.09098686629018064,
+        "rmse": 0.15158688658130193,
+        "r2": 0.5310711666352647,
+        "bias": 0.008584998958989462,
+        "p95_abs_err": 0.3597299247818994
+      }
+    }
+  },
+  "physics_residual_report": {
+    "n_eval_in_piv_box": 1290,
+    "mean_abs_energy_res": 0.08747728168964386,
+    "median_abs_energy_res": 0.03430432826280594,
+    "p95_abs_energy_res": 0.3387222737073897,
+    "learned_inv_pe_eff": 0.009292533621191978,
+    "implied_pe_eff": 107.61327758012753
+  },
+  "split_manifest": {
+    "holdout_rule": "X_piv in [3.8, 4.2] across BOTH centerline and xplanes at BOTH BR=1 and BR=2",
+    "train_count": 9705,
+    "test_count": 1290,
+    "train_by_br_kind": {
+      "BR=1_centerline": 1016,
+      "BR=1_xplanes": 3134,
+      "BR=2_centerline": 1542,
+      "BR=2_xplanes": 4013
+    },
+    "test_by_br_kind": {
+      "BR=1_centerline": 32,
+      "BR=1_xplanes": 546,
+      "BR=2_centerline": 40,
+      "BR=2_xplanes": 672
+    },
+    "duplicate_coords_across_split": 0,
+    "wire_offsets_applied_D": {
+      "xTprobe centerline BR=1 - website.dat": 0.1333,
+      "xTprobe centerline BR=2 - website.dat": 0.1333,
+      "xTprobe xplanes BR=1 - website.dat": 0.05,
+      "xTprobe xplanes BR=2 - website.dat": 0.1333
+    },
+    "velocity_checkpoint_unchanged": true
+  }
+}

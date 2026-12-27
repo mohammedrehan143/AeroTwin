@@ -1,0 +1,44 @@
+{
+  "model_config": {
+    "xyz_min": [
+      -1.333,
+      0.1833,
+      -1.942
+    ],
+    "xyz_max": [
+      10.0,
+      4.133,
+      1.817
+    ],
+    "br_min": 1.0,
+    "br_max": 2.0,
+    "theta_mean": 0.14325353642452343,
+    "theta_std": 0.2259010385639946,
+    "hidden_dim": 96,
+    "num_layers": 4,
+    "n_freqs": 24,
+    "freq_scale": 1.8,
+    "init_inv_pe": 0.02,
+    "seed": 42
+  },
+  "loss_weights": {
+    "data": 10.0,
+    "energy_pde": 0.25
+  },
+  "epochs": 1000,
+  "lr": 0.003,
+  "seed": 42,
+  "elapsed_s": 64.69,
+  "collocation_bounds": {
+    "min": [
+      -1.333,
+      0.1833,
+      -1.942
+    ],
+    "max": [
+      7.335999965667725,
+      4.133,
+      1.817
+    ]
+  }
+}
