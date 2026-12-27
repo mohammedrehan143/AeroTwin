@@ -46,6 +46,9 @@ export default function App() {
   const [registry, setRegistry] = useState<RegistryEntry[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [isLoadingAssembly, setIsLoadingAssembly] = useState(true);
+  const [loadNotices, setLoadNotices] = useState<string[]>([]);
+  const [inspectNotice, setInspectNotice] = useState<string | null>(null);
 
   // Analytics threshold controls
   const [hsPercentile, setHsPercentile] = useState("98");
@@ -87,13 +90,22 @@ export default function App() {
   const [pinnResult, setPinnResult] = useState<PinnPredictResponse | null>(null);
   const [pinnError, setPinnError] = useState<string | null>(null);
 
+  const addNotice = (msg: string) => {
+    setLoadNotices((prev) => (prev.includes(msg) ? prev : [...prev, msg]));
+  };
+
   const refreshAnalytics = (pct = parseFloat(hsPercentile), rad = parseFloat(hsRadiusMm)) => {
-    api.analytics(pct, rad).then(setAnalytics).catch(() => null);
+    api
+      .analytics(pct, rad)
+      .then(setAnalytics)
+      .catch((e: Error) => addNotice(`Analytics unavailable: ${e.message}`));
   };
 
   const handleSelectSurfacePoint = (info: AssemblyInspectedInfo) => {
     setInspected(info);
-    // Upgrade click coordinates to exact full-resolution 41x128 original CFD node + PINN v2 comparison
+    setInspectNotice(null);
+    // Upgrade click coordinates to exact full-resolution 41x128 original CFD node;
+    // CFD inspection and experimental PINN v2 comparison fail independently.
     api
       .inspect({ blade_row: info.blade_row, x_m: info.x_m, y_m: info.y_m, z_m: info.z_m })
       .then((exact) => {
@@ -110,40 +122,54 @@ export default function App() {
               }
             : null
         );
-        return api.pinnPredict({
-          blade_row: info.blade_row,
-          x_m: exact.x_m,
-          y_m: exact.y_m,
-          z_m: exact.z_m,
-          time_s: 0.0,
-        }).then((pr) => {
-          setInspected((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  pinn_temp_K: pr.predicted_temperature_K,
-                  abs_error_K: Math.abs(pr.predicted_temperature_K - exact.temperature_K),
-                  ood_warning: pr.ood_warning,
-                }
-              : null
-          );
-        });
+        api
+          .pinnPredict({
+            blade_row: info.blade_row,
+            x_m: exact.x_m,
+            y_m: exact.y_m,
+            z_m: exact.z_m,
+            time_s: 0.0,
+          })
+          .then((pr) => {
+            setInspected((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    pinn_temp_K: pr.predicted_temperature_K,
+                    abs_error_K: Math.abs(pr.predicted_temperature_K - exact.temperature_K),
+                    ood_warning: pr.ood_warning,
+                  }
+                : null
+            );
+          })
+          .catch((e: Error) => setInspectNotice(`Experimental PINN v2 unavailable for this point: ${e.message}`));
       })
-      .catch(() => null);
+      .catch((e: Error) => setInspectNotice(`CFD node lookup failed: ${e.message}`));
+  };
+
+  const loadAll = () => {
+    setApiError(null);
+    setLoadNotices([]);
+    setIsLoadingAssembly(true);
+    api.health().then(setHealth).catch((e: Error) => setApiError(e.message));
+    api
+      .assembly()
+      .then(setAssembly)
+      .catch((e: Error) => setApiError(e.message))
+      .finally(() => setIsLoadingAssembly(false));
+    api.analytics(98, 4.0).then(setAnalytics).catch((e: Error) => addNotice(`Analytics unavailable: ${e.message}`));
+    api.modelsStatus().then(setModelsStatus).catch((e: Error) => addNotice(`Model status unavailable: ${e.message}`));
+    api.pinnSurface().then(setPinnSurface).catch((e: Error) => addNotice(`PINN v2 surface overlay unavailable: ${e.message}`));
+    api.registry().then((r) => setRegistry(r.entries || [])).catch((e: Error) => addNotice(`Registry unavailable: ${e.message}`));
+    api.history().then((h) => setHistory(h.items || [])).catch((e: Error) => addNotice(`History unavailable: ${e.message}`));
   };
 
   useEffect(() => {
-    api.health().then(setHealth).catch((e) => setApiError(e.message));
-    api.assembly().then(setAssembly).catch((e) => setApiError(e.message));
-    api.analytics(98, 4.0).then(setAnalytics).catch(() => null);
-    api.modelsStatus().then(setModelsStatus).catch(() => null);
-    api.pinnSurface().then(setPinnSurface).catch(() => null);
-    api.registry().then((r) => setRegistry(r.entries || [])).catch(() => null);
-    api.history().then((h) => setHistory(h.items || [])).catch(() => null);
+    loadAll();
   }, []);
 
   const refreshHistory = () => {
-    api.history().then((h) => setHistory(h.items || [])).catch(() => null);
+    api.history().then((h) => setHistory(h.items || [])).catch((e: Error) => addNotice(`History unavailable: ${e.message}`));
   };
 
   const applyViewMode = (mode: ViewMode) => {
@@ -194,11 +220,29 @@ export default function App() {
   const handleBatchPredict = async () => {
     setPredError(null);
     setSingleResult(null);
+    const lines = batchText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    if (lines.length === 0) {
+      setPredError("Batch input is empty. Enter one 'x_m, y_m, z_m' coordinate triple per line.");
+      return;
+    }
+    const coords: number[][] = [];
+    for (let i = 0; i < lines.length; i++) {
+      const parts = lines[i].split(",").map((v) => v.trim());
+      if (parts.length !== 3) {
+        setPredError(`Row ${i + 1} is malformed ('${lines[i]}'). Expected exactly 3 comma-separated numbers: x_m, y_m, z_m.`);
+        return;
+      }
+      const nums = parts.map((p) => Number(p));
+      if (nums.some((n) => !Number.isFinite(n))) {
+        setPredError(`Row ${i + 1} contains a non-numeric or non-finite value ('${lines[i]}').`);
+        return;
+      }
+      coords.push(nums);
+    }
     try {
-      const coords = batchText
-        .trim()
-        .split("\n")
-        .map((line) => line.split(",").map((v) => parseFloat(v.trim())));
       const res = await api.predictBatch({ blade_row: bladeRow, task, coordinates_m: coords });
       setBatchResult(res);
       refreshHistory();
@@ -269,7 +313,22 @@ export default function App() {
           <div className="nasa-meta-pill">NASA EEE 2-Stage HPT &bull; {totalBlades} Blades</div>
         </div>
 
-        {apiError && <div className="err-box">Backend API unreachable: {apiError}</div>}
+        {isLoadingAssembly && !assembly && !apiError && (
+          <div className="warn-box" style={{ marginTop: 0 }}>
+            <strong>Loading 3D turbine assembly...</strong> Free-tier cloud backends (e.g., Render) may take 30–60 seconds on cold start.
+          </div>
+        )}
+        {apiError && (
+          <div className="err-box" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <span>Backend API request failed (if hosted on Render, the instance may still be waking up): {apiError}</span>
+            <button className="btn-primary" style={{ padding: "4px 10px", fontSize: 12 }} onClick={loadAll}>Retry</button>
+          </div>
+        )}
+        {loadNotices.length > 0 && !apiError && (
+          <div className="warn-box" style={{ marginTop: 0 }}>
+            <strong>Partial data notice:</strong> {loadNotices.join(" | ")}
+          </div>
+        )}
 
         {page === "3d" && (
           <div className="assembly-stage">
@@ -468,6 +527,9 @@ export default function App() {
                       <span>CFD Node ID</span>
                       <span style={{ color: "#38bdf8" }}>#{inspected.cfd_node_index} (41&times;128)</span>
                     </div>
+                  )}
+                  {inspectNotice && (
+                    <div style={{ color: "#fbbf24", fontSize: 10.5, marginTop: 4 }}>{inspectNotice}</div>
                   )}
                 </>
               ) : (
@@ -807,9 +869,22 @@ export default function App() {
 
         {page === "performance" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className="card">
+              <h2>Week 4 Unified Scientific Validation Tracks</h2>
+              <p style={{ color: "#cbd5e1", fontSize: 13, lineHeight: 1.55, margin: "6px 0 0" }}>
+                <strong>Phase 9 per-row models</strong> are the <strong>primary validated</strong> prediction models;{" "}
+                <strong>ThermalPINN v2</strong> is retained strictly as an <strong>experimental</strong> model.
+                Global R&sup2; (0.979) reflects 99.88% inter-stage variance and must never be used alone — all negative per-row R&sup2; values are shown verbatim below.
+              </p>
+              <ul style={{ color: "#cbd5e1", fontSize: 12.5, lineHeight: 1.55, paddingLeft: 18, margin: "8px 0 0" }}>
+                <li><strong>Track 1 — Spatial Interpolation (Benchmark A, N=2,100):</strong> 0% overlap with ThermalPINN v2 training set; Phase 9 KNN wins all 4 rows (MAE 0.74–2.95 K, R&sup2; +0.50 to +0.82 vs ThermalPINN v2 R&sup2; &minus;3.80 to &minus;29.94).</li>
+                <li><strong>Track 2A — Axial Extrapolation (Benchmark B, N=3,780):</strong> Phase 9 models (MAE 2.91–4.93 K) vs Row-Mean baseline. ThermalPINN v2 excluded due to 80.6% training overlap.</li>
+                <li><strong>Track 2B — Diagnostic Intersection (N=734):</strong> Shared subset of Benchmark B &cap; ThermalPINN v2 spanwise holdout (not pure axial extrapolation for PINN v2).</li>
+              </ul>
+            </div>
             {modelsStatus && (
               <div className="card">
-                <h2>ThermalPINN v2 Status &amp; Scientific Validation Limitations</h2>
+                <h2>ThermalPINN v2 Status &amp; Scientific Validation Limitations (Experimental)</h2>
                 <div className="warn-box" style={{ marginTop: 0, marginBottom: 12 }}>
                   <strong>Availability &ne; Scientific Validation:</strong> Checkpoint loaded=
                   <strong>{modelsStatus.pinn_v2.available ? "YES" : "NO"}</strong> ({modelsStatus.pinn_v2.parameter_count.toLocaleString()} params,{" "}
@@ -841,7 +916,7 @@ export default function App() {
               </div>
             )}
             <div className="card">
-              <h2>Phase 9 Model Performance Registry (Per-Row Interpolation &amp; Extrapolation)</h2>
+              <h2>Phase 9 Model Performance Registry — Primary Validated Models (Per-Row Interpolation &amp; Extrapolation)</h2>
               {registry.length === 0 ? (
                 <div className="warn-box">
                   <code>aerotwin_model_registry_phase9.json</code> has not been copied to <code>checkpoints/phase9/</code> yet.

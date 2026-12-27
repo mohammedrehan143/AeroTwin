@@ -3,6 +3,11 @@ export type PredictionTask = "interpolation" | "extrapolation";
 
 export interface HealthResponse {
   status: string;
+  version?: string;
+  dataset_loaded?: boolean;
+  assembly_cache_available?: boolean;
+  assembly_source?: string | null;
+  pinn_v2_available?: boolean;
   registry_loaded_from_file: boolean;
   registry_path: string;
   models_available: Record<string, Record<string, boolean>>;
@@ -94,6 +99,7 @@ export interface AssemblyRowData {
 
 export interface AssemblyResponse {
   source: string;
+  assembly_source?: string;
   units: { coordinates: string; temperature: string };
   x_origin_mm: number;
   x_extent_mm: [number, number];
