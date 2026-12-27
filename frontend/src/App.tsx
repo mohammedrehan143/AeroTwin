@@ -3,6 +3,10 @@ import { Activity, BarChart3, Box, Cpu, Flame, History, Radio, RotateCcw, Thermo
 import { api } from "./services/api";
 import { SensorIntegrationView } from "./components/SensorIntegrationView";
 import {
+  FlatPlateSensorScene,
+  type SelectedSensorPoint,
+} from "./visualizations/FlatPlateSensorScene";
+import {
   TurbineAssemblyScene,
   type AssemblyInspectedInfo,
 } from "./visualizations/TurbineAssemblyScene";
@@ -12,6 +16,7 @@ import type {
   BatchPredictResponse,
   BladeRow,
   CameraPreset,
+  GeometryComponentsResponse,
   HealthResponse,
   HistoryItem,
   ModelsStatusResponse,
@@ -20,8 +25,10 @@ import type {
   PredictionTask,
   RegistryEntry,
   SinglePredictResponse,
+  Stage3SensorPointsResponse,
   Stage3SensorReportResponse,
   SurfaceFieldMode,
+  ViewerWorkspaceMode,
   ViewMode,
 } from "./types/aerotwin";
 
@@ -50,6 +57,18 @@ export default function App() {
   const [sensorReport, setSensorReport] = useState<Stage3SensorReportResponse | null>(null);
   const [sensorReportLoading, setSensorReportLoading] = useState(false);
   const [sensorReportError, setSensorReportError] = useState<string | null>(null);
+  const [geometryMeta, setGeometryMeta] = useState<GeometryComponentsResponse | null>(null);
+  const [viewerWorkspace, setViewerWorkspace] = useState<ViewerWorkspaceMode>("turbine");
+  const [selectedComponent, setSelectedComponent] = useState<BladeRow | null>(null);
+  const [sensorPoints, setSensorPoints] = useState<Stage3SensorPointsResponse | null>(null);
+  const [sensorPointsLoading, setSensorPointsLoading] = useState(false);
+  const [sensorPointsError, setSensorPointsError] = useState<string | null>(null);
+  const [sensorBrFilter, setSensorBrFilter] = useState<"all" | "1" | "2">("all");
+  const [sensorKindFilter, setSensorKindFilter] = useState<"all" | "centerline" | "xplanes">("all");
+  const [sensorColorBy, setSensorColorBy] = useState<"theta" | "br" | "outlier">("theta");
+  const [sensorHighlightOutliers, setSensorHighlightOutliers] = useState(true);
+  const [sensorPointSize, setSensorPointSize] = useState(0.14);
+  const [selectedSensorPt, setSelectedSensorPt] = useState<SelectedSensorPoint | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isLoadingAssembly, setIsLoadingAssembly] = useState(true);
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
@@ -108,6 +127,7 @@ export default function App() {
 
   const handleSelectSurfacePoint = (info: AssemblyInspectedInfo) => {
     setInspected(info);
+    setSelectedComponent(info.blade_row);
     setInspectNotice(null);
     // Upgrade click coordinates to exact full-resolution 41x128 original CFD node;
     // CFD inspection and experimental PINN v2 comparison fail independently.
@@ -166,6 +186,22 @@ export default function App() {
       .finally(() => setSensorReportLoading(false));
   };
 
+  const loadSensorPoints = (br = sensorBrFilter, kind = sensorKindFilter) => {
+    setSensorPointsLoading(true);
+    setSensorPointsError(null);
+    api
+      .stage3SensorPoints(br, kind, 4000)
+      .then((res) => {
+        setSensorPoints(res);
+        setSelectedSensorPt(null);
+      })
+      .catch((e: Error) => {
+        setSensorPoints(null);
+        setSensorPointsError(e.message);
+      })
+      .finally(() => setSensorPointsLoading(false));
+  };
+
   const loadAll = () => {
     setApiError(null);
     setLoadNotices([]);
@@ -176,6 +212,7 @@ export default function App() {
       .then(setAssembly)
       .catch((e: Error) => setApiError(e.message))
       .finally(() => setIsLoadingAssembly(false));
+    api.geometryComponents().then(setGeometryMeta).catch((e: Error) => addNotice(`Component geometry metadata unavailable: ${e.message}`));
     api.analytics(98, 4.0).then(setAnalytics).catch((e: Error) => addNotice(`Analytics unavailable: ${e.message}`));
     api.modelsStatus().then(setModelsStatus).catch((e: Error) => addNotice(`Model status unavailable: ${e.message}`));
     api.pinnSurface().then(setPinnSurface).catch((e: Error) => addNotice(`PINN v2 surface overlay unavailable: ${e.message}`));
@@ -183,6 +220,12 @@ export default function App() {
     api.history().then((h) => setHistory(h.items || [])).catch((e: Error) => addNotice(`History unavailable: ${e.message}`));
     loadSensorReport();
   };
+
+  useEffect(() => {
+    if (viewerWorkspace === "sensor_rig") {
+      loadSensorPoints(sensorBrFilter, sensorKindFilter);
+    }
+  }, [viewerWorkspace, sensorBrFilter, sensorKindFilter]);
 
   useEffect(() => {
     loadAll();
@@ -211,7 +254,20 @@ export default function App() {
     }
   };
 
+  const handleSelectComponent = (row: BladeRow | null) => {
+    setSelectedComponent(row);
+    if (row === null) {
+      applyViewMode("assembly");
+    } else {
+      setInspectionMode(true);
+      setVisibleRows({ Stator_1: true, Rotor_1: true, Stator_2: true, Rotor_2: true });
+      setViewMode(row);
+      setCameraPreset("3d");
+    }
+  };
+
   const handleResetCamera = () => {
+    setSelectedComponent(null);
     setViewMode("assembly");
     setCameraPreset("3d");
     setExplodedView(false);
@@ -361,47 +417,89 @@ export default function App() {
 
         {page === "3d" && (
           <div className="assembly-stage">
-            <TurbineAssemblyScene
-              assembly={assembly}
-              analytics={analytics}
-              pinnSurface={pinnSurface}
-              fieldMode={fieldMode}
-              visibleRows={visibleRows}
-              showCasing={showCasing}
-              cutawayCasing={cutawayCasing}
-              showShaft={showShaft}
-              showAirflow={showAirflow}
-              showTempMap={showTempMap}
-              perRowScale={perRowScale}
-              showHotspots={showHotspots}
-              explodedView={explodedView}
-              inspectionMode={inspectionMode}
-              showCallouts={showCallouts}
-              viewMode={viewMode}
-              cameraPreset={cameraPreset}
-              resetSignal={resetSignal}
-              onSelectPoint={handleSelectSurfacePoint}
-            />
+            {/* Top-center explicit workspace switcher separating Turbine Geometry vs Flat-Plate Sensor Rig */}
+            <div className="viewer-mode-bar">
+              <button
+                className={`chip-btn ${viewerWorkspace === "turbine" ? "active" : ""}`}
+                onClick={() => setViewerWorkspace("turbine")}
+              >
+                Turbine Geometry (EEE-HPT)
+              </button>
+              <button
+                className={`chip-btn chip-btn-warn ${viewerWorkspace === "sensor_rig" ? "active" : ""}`}
+                onClick={() => setViewerWorkspace("sensor_rig")}
+              >
+                Flat-Plate Sensor Rig (Stage 3)
+              </button>
+              <span className="dataset-badge">
+                {viewerWorkspace === "turbine"
+                  ? "Gas-Phase CFD Surface • 0 Blade Sensors"
+                  : "Real NASA Anemometry • Dimensionless X/D, Y/D, Z/D"}
+              </span>
+            </div>
 
-            {/* Left Floating Visualization Controls Panel */}
-            <div className="hud-panel hud-left">
-              <div>
-                <div className="hud-heading">Visualization Controls</div>
-                <label className="hud-label">View Mode</label>
-                <select
-                  className="hud-select"
-                  value={viewMode}
-                  onChange={(e) => applyViewMode(e.target.value as ViewMode)}
-                >
-                  <option value="assembly">Complete Turbine Assembly</option>
-                  <option value="stage1">Stage 1 (S1 + R1)</option>
-                  <option value="stage2">Stage 2 (S2 + R2)</option>
-                  <option value="Stator_1">Stator 1 Ring</option>
-                  <option value="Rotor_1">Rotor 1 Ring</option>
-                  <option value="Stator_2">Stator 2 Ring</option>
-                  <option value="Rotor_2">Rotor 2 Ring</option>
-                </select>
-              </div>
+            {viewerWorkspace === "turbine" ? (
+              <>
+                <TurbineAssemblyScene
+                  assembly={assembly}
+                  analytics={analytics}
+                  pinnSurface={pinnSurface}
+                  fieldMode={fieldMode}
+                  visibleRows={visibleRows}
+                  showCasing={showCasing}
+                  cutawayCasing={cutawayCasing}
+                  showShaft={showShaft}
+                  showAirflow={showAirflow}
+                  showTempMap={showTempMap}
+                  perRowScale={perRowScale}
+                  showHotspots={showHotspots}
+                  explodedView={explodedView}
+                  inspectionMode={inspectionMode}
+                  selectedComponent={selectedComponent}
+                  showCallouts={showCallouts}
+                  viewMode={viewMode}
+                  cameraPreset={cameraPreset}
+                  resetSignal={resetSignal}
+                  onSelectPoint={handleSelectSurfacePoint}
+                />
+
+                {/* Left Floating Visualization Controls Panel */}
+                <div className="hud-panel hud-left">
+                  <div>
+                    <div className="hud-heading">Visualization Controls</div>
+                    <label className="hud-label">Interactive Component Selection</label>
+                    <div className="chip-row" style={{ marginBottom: 8 }}>
+                      <button
+                        className={`chip-btn ${selectedComponent === null ? "active" : ""}`}
+                        onClick={() => handleSelectComponent(null)}
+                      >
+                        All
+                      </button>
+                      {ROWS.map((r) => (
+                        <button
+                          key={r}
+                          className={`chip-btn ${selectedComponent === r ? "active" : ""}`}
+                          onClick={() => handleSelectComponent(r)}
+                        >
+                          {r.replace("_", " ")}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="hud-label">View Mode</label>
+                    <select
+                      className="hud-select"
+                      value={viewMode}
+                      onChange={(e) => applyViewMode(e.target.value as ViewMode)}
+                    >
+                      <option value="assembly">Complete Turbine Assembly</option>
+                      <option value="stage1">Stage 1 (S1 + R1)</option>
+                      <option value="stage2">Stage 2 (S2 + R2)</option>
+                      <option value="Stator_1">Stator 1 Ring</option>
+                      <option value="Rotor_1">Rotor 1 Ring</option>
+                      <option value="Stator_2">Stator 2 Ring</option>
+                      <option value="Rotor_2">Rotor 2 Ring</option>
+                    </select>
+                  </div>
 
               <div>
                 <label className="hud-label">Thermal Surface Mode</label>
@@ -494,19 +592,51 @@ export default function App() {
               </button>
             </div>
 
-            {/* Right Floating Turbine Overview Panel */}
-            <div className="hud-panel hud-right">
-              <div className="hud-heading">Turbine Overview</div>
-              <div className="overview-kv"><span>Stages</span><span>2</span></div>
-              <div className="overview-kv"><span>Blade Rows</span><span>4</span></div>
-              <div className="overview-kv"><span>Total Blades</span><span>{totalBlades}</span></div>
-              <div className="overview-kv"><span>S1 / R1 / S2 / R2</span><span>46 / 76 / 48 / 70</span></div>
-              <div className="overview-kv"><span>Flow Axis</span><span>Axial X &rarr;</span></div>
-              <div className="overview-kv"><span>Data Source</span><span>NASA EEE-HPT</span></div>
-              <div className="hud-note">
-                1 simulated CFD source blade per row; remaining blades are circumferential geometric replicas
-                (visual continuity only, not independent CFD simulations).
-              </div>
+            {/* Right Floating Component Geometry & Turbine Overview Panel */}
+            <div className="hud-panel hud-right" style={{ width: 256 }}>
+              {selectedComponent && geometryMeta?.components[selectedComponent] ? (() => {
+                const c = geometryMeta.components[selectedComponent];
+                return (
+                  <>
+                    <div className="hud-heading">Geometry: {c.blade_row.replace("_", " ")}</div>
+                    <div className="overview-kv"><span>Stage / Type</span><span>S{c.stage} {c.row_type}</span></div>
+                    <div className="overview-kv"><span>Blades / Speed</span><span>{c.blade_count} &bull; {c.rpm.toLocaleString()} RPM</span></div>
+                    <div className="overview-kv"><span>Surface Area</span><span>{c.surface_area_mm2.toLocaleString()} mm&sup2;</span></div>
+                    <div className="overview-kv"><span>Enclosed Volume</span><span>{c.enclosed_volume_mm3.toLocaleString()} mm&sup3;</span></div>
+                    <div className="overview-kv"><span>Watertight Shell</span><span style={{ color: c.is_watertight ? "#4ade80" : "#f87171" }}>{c.is_watertight ? "Yes (0 err)" : "No"}</span></div>
+                    <div className="overview-kv"><span>Alloy (CR-167955)</span><span style={{ color: "#38bdf8" }}>{c.alloy.airfoil_alloy || "Unknown"}</span></div>
+                    <div className="overview-kv"><span>Gas CFD Temp</span><span>{c.gas_surface_temp_range_K[0].toFixed(0)}–{c.gas_surface_temp_range_K[1].toFixed(0)} K</span></div>
+                    {c.volumetric_tet_mesh && (
+                      <div className="overview-kv">
+                        <span>Tet Mesh (Stage 4)</span>
+                        <span>{c.volumetric_tet_mesh.element_count.toLocaleString()} tets ({c.volumetric_tet_mesh.volume_error_pct >= 0 ? "+" : ""}{c.volumetric_tet_mesh.volume_error_pct.toFixed(2)}%)</span>
+                      </div>
+                    )}
+                    <div className="hud-note" style={{ color: "#fde68a" }}>
+                      <strong>0 blade-mounted sensors.</strong> Temperature shown is steady adiabatic gas-phase CFD surface data, not solid metal or flat-plate sensor readings.
+                    </div>
+                  </>
+                );
+              })() : (
+                <>
+                  <div className="hud-heading">Turbine Overview</div>
+                  <div className="overview-kv"><span>Stages / Rows</span><span>2 stages &bull; 4 rows</span></div>
+                  <div className="overview-kv"><span>Total Blades</span><span>{totalBlades}</span></div>
+                  <div className="overview-kv"><span>S1 / R1 / S2 / R2</span><span>46 / 76 / 48 / 70</span></div>
+                  {geometryMeta && (
+                    <>
+                      <div className="overview-kv"><span>4-Blade Area</span><span>{geometryMeta.total_source_surface_area_mm2.toLocaleString()} mm&sup2;</span></div>
+                      <div className="overview-kv"><span>4-Blade Volume</span><span>{geometryMeta.total_source_volume_mm3.toLocaleString()} mm&sup3;</span></div>
+                    </>
+                  )}
+                  <div className="overview-kv"><span>Flow Axis</span><span>Axial X &rarr;</span></div>
+                  <div className="overview-kv"><span>Data Source</span><span>NASA EEE-HPT</span></div>
+                  <div className="hud-note">
+                    Select <strong>Stator 1–Rotor 2</strong> to inspect verified area, volume, alloy &amp; tet mesh stats.
+                    Stage 3 flat-plate sensors live in the separate <strong>Flat-Plate Sensor Rig</strong> view above.
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Bottom-Left Inspection Info Panel */}
@@ -626,6 +756,137 @@ export default function App() {
                 </button>
               ))}
             </div>
+              </>
+            ) : (
+              <>
+                <FlatPlateSensorScene
+                  data={sensorPoints}
+                  loading={sensorPointsLoading}
+                  error={sensorPointsError}
+                  colorBy={sensorColorBy}
+                  highlightOutliers={sensorHighlightOutliers}
+                  pointSize={sensorPointSize}
+                  onSelectPoint={setSelectedSensorPt}
+                />
+
+                {/* Left Controls for Separate Flat-Plate Sensor Rig */}
+                <div className="hud-panel hud-left">
+                  <div className="hud-heading">Sensor Rig Filters</div>
+                  <div>
+                    <label className="hud-label">Blowing Ratio (BR)</label>
+                    <div className="chip-row">
+                      {(["all", "1", "2"] as const).map((br) => (
+                        <button
+                          key={br}
+                          className={`chip-btn ${sensorBrFilter === br ? "active" : ""}`}
+                          onClick={() => setSensorBrFilter(br)}
+                        >
+                          {br === "all" ? "All" : `BR=${br}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="hud-label">Measurement Plane</label>
+                    <div className="chip-row">
+                      {(["all", "centerline", "xplanes"] as const).map((k) => (
+                        <button
+                          key={k}
+                          className={`chip-btn ${sensorKindFilter === k ? "active" : ""}`}
+                          onClick={() => setSensorKindFilter(k)}
+                        >
+                          {k === "all" ? "All" : k === "centerline" ? "Centerline" : "Cross-Planes"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="hud-label">Color Mode</label>
+                    <div className="mode-pill-row">
+                      <button className={`mode-btn ${sensorColorBy === "theta" ? "active" : ""}`} onClick={() => setSensorColorBy("theta")}>
+                        Dimensionless Temp &theta;
+                      </button>
+                      <button className={`mode-btn ${sensorColorBy === "br" ? "active" : ""}`} onClick={() => setSensorColorBy("br")}>
+                        Blowing Ratio (BR=1 vs 2)
+                      </button>
+                      <button className={`mode-btn ${sensorColorBy === "outlier" ? "active" : ""}`} onClick={() => setSensorColorBy("outlier")}>
+                        MAD Outliers Flagged
+                      </button>
+                    </div>
+                  </div>
+                  <label className="hud-toggle-row">
+                    <span>Highlight Outliers (Pink)</span>
+                    <input
+                      type="checkbox"
+                      checked={sensorHighlightOutliers}
+                      onChange={(e) => setSensorHighlightOutliers(e.target.checked)}
+                    />
+                  </label>
+                  <div>
+                    <label className="hud-label">Point Size ({sensorPointSize.toFixed(2)})</label>
+                    <input
+                      type="range"
+                      min="0.06"
+                      max="0.30"
+                      step="0.02"
+                      value={sensorPointSize}
+                      onChange={(e) => setSensorPointSize(parseFloat(e.target.value))}
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+                </div>
+
+                {/* Right Provenance Card */}
+                <div className="hud-panel hud-right" style={{ width: 256 }}>
+                  <div className="hud-heading">Experimental Rig Provenance</div>
+                  <div className="overview-kv"><span>Archive</span><span>Anemometry_data.zip</span></div>
+                  <div className="overview-kv"><span>Provenance</span><span style={{ color: "#4ade80" }}>real_sensor</span></div>
+                  <div className="overview-kv"><span>Frame</span><span>(x, z_temp, +y)_Anem</span></div>
+                  {sensorPoints && (
+                    <>
+                      <div className="overview-kv"><span>Shown / Total</span><span>{sensorPoints.returned_count.toLocaleString()} / {sensorPoints.total_available.toLocaleString()}</span></div>
+                      <div className="overview-kv"><span>X/D Range</span><span>[{sensorPoints.bounds.X_piv[0].toFixed(2)}, {sensorPoints.bounds.X_piv[1].toFixed(2)}]</span></div>
+                      <div className="overview-kv"><span>&theta; Range</span><span>[{sensorPoints.bounds.theta[0].toFixed(3)}, {sensorPoints.bounds.theta[1].toFixed(3)}]</span></div>
+                      <div className="overview-kv"><span>Outliers Shown</span><span style={{ color: "#f472b6" }}>{sensorPoints.outlier_count_returned}</span></div>
+                    </>
+                  )}
+                  <div className="hud-note" style={{ color: "#fde68a" }}>
+                    <strong>Separate flat-plate 3-hole film-cooling rig.</strong> These dimensionless points are intentionally NOT mapped onto the rotating EEE-HPT turbine geometry.
+                  </div>
+                </div>
+
+                {/* Bottom-Left Selected Sensor Point Inspector */}
+                <div className="hud-panel hud-inspect">
+                  <div className="hud-heading">Sensor Observation</div>
+                  {selectedSensorPt ? (
+                    <>
+                      <div className="overview-kv"><span>Plane / BR</span><span>{selectedSensorPt.source_kind} &bull; BR={selectedSensorPt.BR}</span></div>
+                      <div className="overview-kv"><span>(X, Y, Z)/D</span><span>({selectedSensorPt.X_piv.toFixed(3)}, {selectedSensorPt.Y_piv.toFixed(3)}, {selectedSensorPt.Z_piv.toFixed(3)})</span></div>
+                      <div className="overview-kv"><span>Measured &theta;</span><span style={{ color: "#facc15" }}>{selectedSensorPt.theta.toFixed(4)}</span></div>
+                      <div className="overview-kv"><span>MAD Outlier?</span><span style={{ color: selectedSensorPt.is_theta_outlier ? "#f472b6" : "#4ade80" }}>{selectedSensorPt.is_theta_outlier ? "Flagged (retained)" : "Normal"}</span></div>
+                    </>
+                  ) : (
+                    <div className="hud-note" style={{ marginTop: 0 }}>
+                      Click any experimental measurement point to inspect its transformed coordinates (X/D, Y/D, Z/D) and measured &theta;.
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom-Center Colorbar */}
+                {sensorPoints && sensorColorBy === "theta" && (
+                  <div className="hud-panel hud-colorbar">
+                    <div className="colorbar-title">Measured Dimensionless Temperature &theta; (NASA Flat-Plate Rig)</div>
+                    <div className="colorbar-gradient" />
+                    <div className="colorbar-ticks">
+                      <span>{Math.max(sensorPoints.bounds.theta[0], -0.05).toFixed(2)}</span>
+                      <span>0.30</span>
+                      <span>0.65</span>
+                      <span>{Math.min(sensorPoints.bounds.theta[1], 1.0).toFixed(2)}</span>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         )}
 
@@ -763,6 +1024,10 @@ export default function App() {
             loading={sensorReportLoading}
             error={sensorReportError}
             onRetry={loadSensorReport}
+            onOpen3DSensorRig={() => {
+              setPage("3d");
+              setViewerWorkspace("sensor_rig");
+            }}
           />
         )}
 

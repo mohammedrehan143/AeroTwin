@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
 STAGE3_REPORT_REL_PATH = Path("results") / "stage3_sensors" / "stage3_sensor_audit_report.json"
+_CACHED_POINTS_DF: Any = None
+_CACHED_POINTS_ZIP_MTIME: float | None = None
 
 _REQUIRED_TOP_LEVEL_TYPES: dict[str, type] = {
     "timestamp_utc": str,
@@ -167,3 +170,92 @@ def load_stage3_sensor_report(project_root: Path) -> dict[str, Any]:
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError("Stage 3 sensor audit report could not be parsed as valid JSON.") from exc
     return validate_stage3_sensor_report(payload)
+
+
+def load_stage3_sensor_points(
+    project_root: Path,
+    br: str = "all",
+    source_kind: str = "all",
+    max_points: int = 3000,
+) -> dict[str, Any]:
+    """Load real NASA Anemometry flat-plate 3D sensor coordinates from Anemometry_data.zip.
+
+    Strictly returns genuine experimental observations in the verified right-handed
+    thermal frame (X_piv, Y_piv, Z_piv) = (x, z_temp, +y)_Anem. Never fabricates points
+    when the archive is unavailable.
+    """
+    global _CACHED_POINTS_DF, _CACHED_POINTS_ZIP_MTIME
+
+    if br not in ("all", "1", "2"):
+        raise ValueError("Parameter 'br' must be one of: 'all', '1', '2'.")
+    if source_kind not in ("all", "centerline", "xplanes"):
+        raise ValueError("Parameter 'source_kind' must be one of: 'all', 'centerline', 'xplanes'.")
+    if max_points < 50 or max_points > 12000:
+        raise ValueError("Parameter 'max_points' must be between 50 and 12000.")
+
+    zip_path = (project_root / "Anemometry_data.zip").resolve()
+    root_resolved = project_root.resolve()
+    if root_resolved not in zip_path.parents or not zip_path.is_file():
+        raise FileNotFoundError("Real NASA Anemometry_data.zip archive is unavailable on this server.")
+
+    mtime = zip_path.stat().st_mtime
+    if _CACHED_POINTS_DF is None or _CACHED_POINTS_ZIP_MTIME != mtime:
+        if str(root_resolved) not in sys.path:
+            sys.path.insert(0, str(root_resolved))
+        from src.data.nasa_sensor_adapter import ingest_nasa_anemometry_zip
+
+        df_all, _ = ingest_nasa_anemometry_zip(zip_path)
+        _CACHED_POINTS_DF = df_all
+        _CACHED_POINTS_ZIP_MTIME = mtime
+
+    work = _CACHED_POINTS_DF
+    if br != "all":
+        work = work[work["BR"] == float(br)]
+    if source_kind != "all":
+        work = work[work["source_kind"] == source_kind]
+
+    total_available = int(len(work))
+    if total_available == 0:
+        raise ValueError("No sensor observations match the requested filters.")
+
+    stride = 1
+    if total_available > max_points:
+        stride = max(1, (total_available + max_points - 1) // max_points)
+        work = work.iloc[::stride]
+
+    theta_vals = work["theta"].to_numpy(dtype=float)
+    return {
+        "archive": "Anemometry_data.zip",
+        "provenance": "real_sensor",
+        "rig_geometry": "nasa_flat_plate_3hole_film_cooling",
+        "coordinate_frame": "piv_XYZ_over_D",
+        "coordinate_transform": "(X_PIV, Y_PIV, Z_PIV)_thermal = (x, z_temp, +y)_Anem",
+        "units": {
+            "X_piv": "X/D (streamwise, dimensionless)",
+            "Y_piv": "Y/D (wall-normal, dimensionless)",
+            "Z_piv": "Z/D (spanwise, dimensionless)",
+            "theta": "dimensionless adiabatic/flow temperature",
+        },
+        "compatibility_disclaimer": (
+            "Real NASA flat-plate 3-hole heated film-cooling rig measurements. "
+            "NOT compatible with and NOT overlaid onto rotating EEE-HPT turbine blade geometry."
+        ),
+        "filters": {"br": br, "source_kind": source_kind, "max_points": max_points},
+        "total_available": total_available,
+        "returned_count": int(len(work)),
+        "stride": int(stride),
+        "bounds": {
+            "X_piv": [round(float(work["X_piv"].min()), 4), round(float(work["X_piv"].max()), 4)],
+            "Y_piv": [round(float(work["Y_piv"].min()), 4), round(float(work["Y_piv"].max()), 4)],
+            "Z_piv": [round(float(work["Z_piv"].min()), 4), round(float(work["Z_piv"].max()), 4)],
+            "theta": [round(float(theta_vals.min()), 4), round(float(theta_vals.max()), 4)],
+        },
+        "outlier_count_returned": int(work["is_theta_outlier"].sum()),
+        "X_piv": [round(float(v), 5) for v in work["X_piv"].to_numpy()],
+        "Y_piv": [round(float(v), 5) for v in work["Y_piv"].to_numpy()],
+        "Z_piv": [round(float(v), 5) for v in work["Z_piv"].to_numpy()],
+        "BR": [int(v) for v in work["BR"].to_numpy()],
+        "theta": [round(float(v), 5) for v in theta_vals],
+        "source_kind": [str(v) for v in work["source_kind"].to_numpy()],
+        "is_theta_outlier": [bool(v) for v in work["is_theta_outlier"].to_numpy()],
+    }

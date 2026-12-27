@@ -10,9 +10,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings
+from app.services.geometry_metadata import build_component_geometry_metadata
 from app.services.inference import AeroTwinInferenceService
 from app.services.pinn_thermal_service import PinnThermalService
-from app.services.sensor_report import load_stage3_sensor_report
+from app.services.sensor_report import (
+    load_stage3_sensor_points,
+    load_stage3_sensor_report,
+)
 
 settings = Settings.from_env()
 service = AeroTwinInferenceService(settings)
@@ -181,6 +185,20 @@ def get_history() -> dict:
     return {"items": service.history}
 
 
+@app.get("/api/geometry/components")
+def get_geometry_components() -> dict:
+    """Verified surface area, enclosed volume, alloy identity, and tet status per blade row."""
+    try:
+        assembly = service.get_assembly()
+        return build_component_geometry_metadata(
+            project_root=settings.project_root,
+            assembly_cache_path=settings.assembly_cache_path,
+            assembly=assembly,
+        )
+    except (FileNotFoundError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @app.get("/api/sensors/stage3/report")
 def get_stage3_sensor_report() -> dict:
     """Read-only endpoint serving the validated Stage 3 NASA sensor integration report."""
@@ -196,6 +214,26 @@ def get_stage3_sensor_report() -> dict:
             status_code=503,
             detail=f"Stage 3 sensor audit report failed schema validation: {exc}",
         ) from exc
+
+
+@app.get("/api/sensors/stage3/points")
+def get_stage3_sensor_points(
+    br: str = "all",
+    source_kind: str = "all",
+    max_points: int = 3000,
+) -> dict:
+    """Read-only real NASA flat-plate Anemometry 3D coordinates (NOT turbine geometry)."""
+    try:
+        return load_stage3_sensor_points(
+            project_root=settings.project_root,
+            br=br,
+            source_kind=source_kind,
+            max_points=max_points,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/models/status")

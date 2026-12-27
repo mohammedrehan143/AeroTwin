@@ -47,6 +47,7 @@ interface TurbineAssemblySceneProps {
   showHotspots: boolean;
   explodedView: boolean;
   inspectionMode: boolean;
+  selectedComponent: BladeRow | null;
   showCallouts: boolean;
   viewMode: ViewMode;
   cameraPreset: CameraPreset;
@@ -456,6 +457,8 @@ function BladeRowInstancedRing({
   xOriginMm,
   showTempMap,
   inspectionMode,
+  isSelected,
+  hasSelection,
   targetXOffset,
   onSelectPoint,
 }: {
@@ -469,6 +472,8 @@ function BladeRowInstancedRing({
   xOriginMm: number;
   showTempMap: boolean;
   inspectionMode: boolean;
+  isSelected: boolean;
+  hasSelection: boolean;
   targetXOffset: number;
   onSelectPoint: (info: AssemblyInspectedInfo) => void;
 }) {
@@ -517,9 +522,11 @@ function BladeRowInstancedRing({
       dummy.updateMatrix();
       inst.setMatrixAt(k, dummy.matrix);
 
-      // In inspection mode, highlight the 1 original CFD source blade (k=0) and dim replicas
-      if (inspectionMode) {
-        tint.set(k === 0 ? "#ffffff" : "#556070");
+      // Dim non-selected rings when a specific component is selected or highlight source blade in inspection mode
+      if (hasSelection && !isSelected) {
+        tint.set("#3a4556");
+      } else if (inspectionMode) {
+        tint.set(k === 0 ? "#ffffff" : "#5e6a7c");
       } else {
         tint.set("#ffffff");
       }
@@ -527,7 +534,7 @@ function BladeRowInstancedRing({
     }
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  }, [rowData.blade_count, inspectionMode]);
+  }, [rowData.blade_count, inspectionMode, isSelected, hasSelection]);
 
   useEffect(() => () => bladeGeo.dispose(), [bladeGeo]);
 
@@ -598,9 +605,9 @@ function BladeRowInstancedRing({
           side={THREE.DoubleSide}
         />
       </instancedMesh>
-      {inspectionMode && (
+      {(inspectionMode || isSelected) && (
         <mesh ref={sourceRingRef} geometry={bladeGeo}>
-          <meshBasicMaterial color="#38bdf8" wireframe transparent opacity={0.28} />
+          <meshBasicMaterial color={isSelected ? "#38bdf8" : "#7dd3fc"} wireframe transparent opacity={isSelected ? 0.55 : 0.28} />
         </mesh>
       )}
     </group>
@@ -815,6 +822,7 @@ export function TurbineAssemblyScene({
   showHotspots,
   explodedView,
   inspectionMode,
+  selectedComponent,
   showCallouts,
   viewMode,
   cameraPreset,
@@ -896,6 +904,8 @@ export function TurbineAssemblyScene({
               xOriginMm={assembly.x_origin_mm}
               showTempMap={showTempMap}
               inspectionMode={inspectionMode}
+              isSelected={selectedComponent === rname}
+              hasSelection={selectedComponent !== null}
               targetXOffset={rowOffsets[rname]}
               onSelectPoint={onSelectPoint}
             />

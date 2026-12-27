@@ -338,3 +338,99 @@ export interface Stage3SensorReportResponse {
   >;
   verdicts: Record<string, string>;
 }
+
+export interface ComponentTetMeshSummary {
+  element_count: number;
+  volume_mm3: number;
+  volume_error_pct: number;
+  inverted_tets: number;
+  nonmanifold_pinch_edges: number;
+  is_positive_closed_tet_complex: boolean;
+  is_valid_volumetric_mesh: boolean;
+  mesh_method: string;
+}
+
+export interface ComponentGeometryInfo {
+  blade_row: BladeRow;
+  stage: number;
+  row_type: "Stator" | "Rotor";
+  blade_count: number;
+  rpm: number;
+  source_vertex_count: number;
+  source_triangle_count: number;
+  source_node_count: number;
+  surface_area_mm2: number;
+  enclosed_volume_mm3: number;
+  enclosed_volume_m3: number;
+  is_watertight: boolean;
+  boundary_edges: number;
+  nonmanifold_edges: number;
+  inconsistent_half_edges: number;
+  flipped_triangles_repaired: number;
+  x_range_mm: [number, number];
+  r_range_mm: [number, number];
+  gas_surface_temp_range_K: [number, number];
+  temp_data_provenance: string;
+  blade_mounted_sensor_data_available: boolean;
+  alloy: {
+    airfoil_alloy: string | null;
+    band_alloy: string | null;
+    processing_form: string | null;
+    isotropy: string | null;
+    source: string | null;
+    full_temp_property_table_in_nasa_archive: boolean;
+  };
+  volumetric_tet_mesh: ComponentTetMeshSummary | null;
+}
+
+export interface GeometryComponentsResponse {
+  source: string;
+  provenance: string;
+  units: {
+    length: string;
+    surface_area: string;
+    enclosed_volume: string;
+    temperature: string;
+  };
+  total_blades: number;
+  total_source_surface_area_mm2: number;
+  total_source_volume_mm3: number;
+  blade_mounted_sensor_data_available: boolean;
+  sensor_compatibility_note: string;
+  components: Record<BladeRow, ComponentGeometryInfo>;
+}
+
+export interface Stage3SensorPointsResponse {
+  archive: string;
+  provenance: string;
+  rig_geometry: string;
+  coordinate_frame: string;
+  coordinate_transform: string;
+  units: {
+    X_piv: string;
+    Y_piv: string;
+    Z_piv: string;
+    theta: string;
+  };
+  compatibility_disclaimer: string;
+  filters: { br: string; source_kind: string; max_points: number };
+  total_available: number;
+  returned_count: number;
+  stride: number;
+  bounds: {
+    X_piv: [number, number];
+    Y_piv: [number, number];
+    Z_piv: [number, number];
+    theta: [number, number];
+  };
+  outlier_count_returned: number;
+  X_piv: number[];
+  Y_piv: number[];
+  Z_piv: number[];
+  BR: number[];
+  theta: number[];
+  source_kind: string[];
+  is_theta_outlier: boolean[];
+}
+
+export type ViewerWorkspaceMode = "turbine" | "sensor_rig";

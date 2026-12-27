@@ -3,6 +3,7 @@ import type {
   AssemblyResponse,
   BatchPredictResponse,
   BladeRow,
+  GeometryComponentsResponse,
   GeometryResponse,
   HealthResponse,
   HistoryItem,
@@ -13,6 +14,7 @@ import type {
   PredictionTask,
   RegistryEntry,
   SinglePredictResponse,
+  Stage3SensorPointsResponse,
   Stage3SensorReportResponse,
 } from "../types/aerotwin";
 
@@ -34,6 +36,7 @@ export const api = {
   health: () => requestJson<HealthResponse>("/api/health"),
   registry: () => requestJson<{ registry_from_file: boolean; entries: RegistryEntry[] }>("/api/registry"),
   geometry: (stride = 2) => requestJson<GeometryResponse>(`/api/geometry?stride=${stride}`),
+  geometryComponents: () => requestJson<GeometryComponentsResponse>("/api/geometry/components"),
   assembly: () => requestJson<AssemblyResponse>("/api/assembly"),
   analytics: (thresholdPercentile = 98, clusterRadiusMm = 4.0) =>
     requestJson<AnalyticsResponse>(
@@ -51,4 +54,8 @@ export const api = {
     requestJson<BatchPredictResponse>("/api/predict/batch", { method: "POST", body: JSON.stringify(payload) }),
   history: () => requestJson<{ items: HistoryItem[] }>("/api/history"),
   stage3SensorReport: () => requestJson<Stage3SensorReportResponse>("/api/sensors/stage3/report"),
+  stage3SensorPoints: (br: "all" | "1" | "2" = "all", sourceKind: "all" | "centerline" | "xplanes" = "all", maxPoints = 4000) =>
+    requestJson<Stage3SensorPointsResponse>(
+      `/api/sensors/stage3/points?br=${br}&source_kind=${sourceKind}&max_points=${maxPoints}`
+    ),
 };

@@ -6,6 +6,7 @@ interface SensorIntegrationViewProps {
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  onOpen3DSensorRig?: () => void;
 }
 
 const VERDICT_LABELS: Record<string, string> = {
@@ -35,7 +36,7 @@ function parseFileMeta(fileName: string): { br: string; kind: string } {
   return { br, kind };
 }
 
-export function SensorIntegrationView({ report, loading, error, onRetry }: SensorIntegrationViewProps) {
+export function SensorIntegrationView({ report, loading, error, onRetry, onOpen3DSensorRig }: SensorIntegrationViewProps) {
   if (loading && !report) {
     return (
       <div className="card">
@@ -106,9 +107,16 @@ export function SensorIntegrationView({ report, loading, error, onRetry }: Senso
               &bull; Rig geometry: <code>{ing.rig_geometry}</code>
             </p>
           </div>
-          <div style={{ fontSize: 11.5, color: "#94a3b8", textAlign: "right" }}>
-            Report timestamp (UTC)<br />
-            <code style={{ color: "#e2e8f0" }}>{report.timestamp_utc.slice(0, 19).replace("T", " ")}</code>
+          <div style={{ fontSize: 11.5, color: "#94a3b8", textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+            <div>
+              Report timestamp (UTC)<br />
+              <code style={{ color: "#e2e8f0" }}>{report.timestamp_utc.slice(0, 19).replace("T", " ")}</code>
+            </div>
+            {onOpen3DSensorRig && (
+              <button className="btn-primary" style={{ padding: "5px 10px", fontSize: 11.5 }} onClick={onOpen3DSensorRig}>
+                View Real Points in 3D Rig
+              </button>
+            )}
           </div>
         </div>
         <div className="warn-box" style={{ marginTop: 12 }}>
