@@ -50,7 +50,7 @@ The existing system does not yet provide validated volumetric solid-blade temper
 
 ## Stage 2 — Physics-Informed Fluid and Thermal Modelling
 
-**Status: Partially Complete (3D PIV BR=1 Validation PASS; BR=1→BR=2 Cross-BR PARTIAL; Rotating EEE-HPT Volumetric Flow Blocked on Data)**
+**Status: Partially Complete (BR-Conditioned 3D PIV Multi-Regime PASS on BR=1 & BR=2 Velocity; Intermediate BR Unvalidated; Rotating EEE-HPT Volumetric Flow Blocked on Data)**
 
 The next stage will extend the existing PINN architecture to incorporate the governing equations of fluid flow and heat transfer.
 

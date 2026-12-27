@@ -88,3 +88,31 @@ Run strictly via [validation/run_cross_br_experiment.py](file:///D:/agy/AeroTwin
 - **Jet core (`Y/D ≤ 2.2`):** `U R² = +0.2592`, `V R² = +0.4452`, `W R² = +0.4155` *(unconditioned `(X, Y, Z)` model cannot know `BR` doubled — matches `5-NN` within `±0.001` RMSE)*.
 - **3D divergence on `BR=2`:** Experimental FD `mean = 0.1570`, `median = 0.0254`, `P95 = 0.7923` vs frozen `BR=1` PINN autograd `mean = 0.0729`, `median = 0.0169`, `P95 = 0.3743`.
 - **Saved artifacts:** `results/fluid_thermal_pinn/cross_br_generalization/` (checkpoint, JSON metrics, training history, 3× `300 DPI` PNG figures).
+
+---
+
+## 6. BR-Conditioned Multi-Regime 3D PINN Verdict: **PASS** *(BR=1 & BR=2 Velocity; Intermediate BR Unvalidated)*
+
+Implemented separately in [src/models/br_conditioned_pinn.py](file:///D:/agy/AeroTwin/src/models/br_conditioned_pinn.py) (`75,267` params; spatial-only Fourier encoding on `(X/D, Y/D, Z/D)` + linear `BR` operating-condition input; exact 3D continuity holding `BR` fixed) and executed via [validation/run_br_conditioned_experiment.py](file:///D:/agy/AeroTwin/validation/run_br_conditioned_experiment.py). All prior `BR=1` & cross-BR checkpoints verified **unchanged** via SHA-256.
+
+### Held-Out Multi-Regime Benchmark (`4` Unseen Planes per BR = `80,640` Voxels Total)
+
+| Regime | Comp | `NonCond_PINN_BR1` | `Baseline_5NN_4D` | **`BR_Conditioned_PINN`** | Key Gain |
+|---|---|---:|---:|---:|---|
+| **`BR=1`** (`40,320`) | `U/Uinf` | `0.0345` (`+0.9377`) | `0.0362` (`+0.9315`) | **`0.0319` (`+0.9466`, `Bias -0.0007`)** | Beats both |
+| **`BR=1`** (`40,320`) | `V/Uinf` | **`0.0086` (`+0.9670`)** | `0.0115` (`+0.9418`) | `0.0131` (`+0.9237`, `Bias -0.0013`) | Single-BR wins (`3×` smaller std) |
+| **`BR=1`** (`40,320`) | `W/Uinf` | **`0.0092` (`+0.9638`)** | `0.0102` (`+0.9553`) | `0.0098` (`+0.9588`, `Bias -0.0006`) | Beats `5-NN` |
+| **`BR=2`** (`40,320`) | `U/Uinf` | `0.2575` (`+0.2947`) | `0.1459` (`+0.7735`) | **`0.0405` (`+0.9826`, `Bias -0.0015`)** | **`3.6×` lower RMSE vs `5-NN`** |
+| **`BR=2`** (`40,320`) | `V/Uinf` | `0.1309` (`+0.3704`) | `0.0553` (`+0.8878`) | **`0.0232` (`+0.9802`, `Bias -0.0027`)** | **`2.4×` lower RMSE vs `5-NN`** |
+| **`BR=2`** (`40,320`) | `W/Uinf` | `0.0713` (`+0.4402`) | `0.0271` (`+0.9192`) | **`0.0179` (`+0.9646`, `Bias -0.0004`)** | **`1.5×` lower RMSE vs `5-NN`** |
+
+*(Values formatted as `RMSE (R²)`.)*
+
+### Matched-Stencil 3D Continuity (`4,000` Exact Held-Out Stencils per BR)
+- **`BR=1`:** Experimental FD `mean = 0.0891, median = 0.0147, P95 = 0.4734` vs `BR_Conditioned_PINN` **`mean = 0.0724, median = 0.0150, P95 = 0.3703`** (`-19%` mean, `-22%` P95).
+- **`BR=2`:** Experimental FD `mean = 0.2147, median = 0.0330, P95 = 1.0751` vs `BR_Conditioned_PINN` **`mean = 0.1769, median = 0.0335, P95 = 0.7973`** (`-18%` mean, `-26%` P95).
+
+### BR Sensitivity & Explicit Limits
+- Monotonic jet-core response (`X/D=3.003, Y/D=0.613, Z/D=0.0`): `U/Uinf: 1.428 → 1.986`, `V/Uinf: 0.272 → 0.722` across `BR = 1.0 → 2.0`; freestream (`Y/D=4.0`) invariant (`U: 0.930 → 0.948`).
+- **Limits:** Intermediate `BR` values (e.g., `1.5`) are **NOT experimentally validated** by two-BR training alone; continuity loss only (not full Navier–Stokes momentum); flat-plate velocity only (no `T`, `p`, or rotating EEE-HPT blade).
+- **Saved artifacts:** `results/fluid_thermal_pinn/br_conditioned/` (checkpoint, JSON metrics, history, 3× `300 DPI` PNG figures).
