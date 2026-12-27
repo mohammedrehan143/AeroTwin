@@ -1,0 +1,236 @@
+{
+  "timestamp_utc": "2026-12-27T16:21:47.742640+00:00",
+  "dataset": "PIV_data.zip::PIV 3hole BR=1_Blk - Fig A5 - website.dat",
+  "provenance": "real_experimental_nasa_3d_piv",
+  "grid_shape": [
+    25,
+    72,
+    140
+  ],
+  "axis_convention": {
+    "X/D": "streamwise",
+    "Y/D": "wall-normal",
+    "Z/D": "spanwise"
+  },
+  "geometry_warning": "Flat-plate 3-hole heated inclined film-cooling jet rig \u2014 NOT rotating EEE-HPT turbine blade.",
+  "physics_warning": "Full 3D continuity dU*/dX* + dV*/dY* + dW*/dZ* = 0 enforced. Steady 3D momentum uses latent unvalidated pressure p* and constant effective eddy viscosity 1/Re_eff=0.01 (documented assumption).",
+  "split": {
+    "total_voxels": 252000,
+    "train_voxels": 211680,
+    "test_voxels": 40320,
+    "held_out_planes_X_over_D": [
+      2.669,
+      3.003,
+      3.336,
+      3.669
+    ]
+  },
+  "training_config": {
+    "epochs": 260,
+    "batch_data": 2048,
+    "batch_collocation": 512,
+    "lr": 0.0025,
+    "optimizer": "Adam + CosineAnnealingLR",
+    "seed": 42,
+    "elapsed_s": 12.87,
+    "device": "cpu",
+    "parameter_count": 38020,
+    "loss_weights": {
+      "data": 10.0,
+      "continuity": 0.5,
+      "momentum": 0.05
+    },
+    "inv_re_eff": 0.01
+  },
+  "experimental_fd_divergence_br1": {
+    "valid_stencils": 222180,
+    "mean_abs": 0.0747,
+    "median_abs": 0.0132,
+    "p95_abs": 0.4026
+  },
+  "history": [
+    {
+      "epoch": 0,
+      "total": 7.89998722076416,
+      "data": 0.7899754047393799,
+      "continuity_3d": 0.0004652132047340274,
+      "momentum_3d": 1.1533559700183105e-05
+    },
+    {
+      "epoch": 25,
+      "total": 0.20566771924495697,
+      "data": 0.02056439220905304,
+      "continuity_3d": 4.7585202992195264e-05,
+      "momentum_3d": 0.0
+    },
+    {
+      "epoch": 50,
+      "total": 0.17705138027668,
+      "data": 0.01770148053765297,
+      "continuity_3d": 7.084612298058346e-05,
+      "momentum_3d": 2.320804378541652e-05
+    },
+    {
+      "epoch": 75,
+      "total": 0.18730545043945312,
+      "data": 0.018728945404291153,
+      "continuity_3d": 3.199467755621299e-05,
+      "momentum_3d": 0.0
+    },
+    {
+      "epoch": 100,
+      "total": 0.1609179526567459,
+      "data": 0.0160885788500309,
+      "continuity_3d": 6.166881212266162e-05,
+      "momentum_3d": 2.6858115234063007e-05
+    },
+    {
+      "epoch": 125,
+      "total": 0.16794034838676453,
+      "data": 0.016790226101875305,
+      "continuity_3d": 7.617005030624568e-05,
+      "momentum_3d": 0.0
+    },
+    {
+      "epoch": 150,
+      "total": 0.14250028133392334,
+      "data": 0.014245238155126572,
+      "continuity_3d": 9.233399759978056e-05,
+      "momentum_3d": 3.469033254077658e-05
+    },
+    {
+      "epoch": 175,
+      "total": 0.13449692726135254,
+      "data": 0.013446108438074589,
+      "continuity_3d": 7.167673902586102e-05,
+      "momentum_3d": 0.0
+    },
+    {
+      "epoch": 200,
+      "total": 0.1555493175983429,
+      "data": 0.015549760311841965,
+      "continuity_3d": 0.00010019577166531235,
+      "momentum_3d": 3.2195643143495545e-05
+    },
+    {
+      "epoch": 225,
+      "total": 0.1407260298728943,
+      "data": 0.014068142510950565,
+      "continuity_3d": 8.921013795770705e-05,
+      "momentum_3d": 0.0
+    },
+    {
+      "epoch": 250,
+      "total": 0.16252967715263367,
+      "data": 0.016248278319835663,
+      "continuity_3d": 8.952189818955958e-05,
+      "momentum_3d": 4.255645035300404e-05
+    },
+    {
+      "epoch": 259,
+      "total": 0.15844248235225677,
+      "data": 0.015839094296097755,
+      "continuity_3d": 0.00010308276250725612,
+      "momentum_3d": 0.0
+    }
+  ],
+  "held_out_metrics": {
+    "U/Uinf": {
+      "PINN_3D_NS": {
+        "mae": 0.07452915268284933,
+        "rmse": 0.11441637352357995,
+        "r2": 0.31421546461713423,
+        "bias": -0.007568565557991702,
+        "p95_abs_err": 0.27349550724029514,
+        "max_abs_err": 0.6172679662704468
+      },
+      "Baseline_5NN": {
+        "mae": 0.010875793585612897,
+        "rmse": 0.03616483374802214,
+        "r2": 0.9314852186099402,
+        "bias": 0.0008410555869340896,
+        "p95_abs_err": 0.06082103133201594,
+        "max_abs_err": 0.605120050907135
+      },
+      "Baseline_Mean": {
+        "mae": 0.08978333925291238,
+        "rmse": 0.13908800250804257,
+        "r2": -0.013422799629944526,
+        "bias": -0.016007219062828072,
+        "p95_abs_err": 0.3362847989587323,
+        "max_abs_err": 0.7172848111180798
+      }
+    },
+    "V/Uinf": {
+      "PINN_3D_NS": {
+        "mae": 0.02209418246785563,
+        "rmse": 0.04770470744358971,
+        "r2": -0.007457172948761581,
+        "bias": 0.0033731668547954453,
+        "p95_abs_err": 0.10922881476581094,
+        "max_abs_err": 0.34428927302360535
+      },
+      "Baseline_5NN": {
+        "mae": 0.004184011402079244,
+        "rmse": 0.011467461706700405,
+        "r2": 0.9417844886116896,
+        "bias": 0.0013217653800829934,
+        "p95_abs_err": 0.016319999247789378,
+        "max_abs_err": 0.15215999335050584
+      },
+      "Baseline_Mean": {
+        "mae": 0.023153285293833783,
+        "rmse": 0.04761000697125273,
+        "r2": -0.003461258184909166,
+        "bias": 0.0027961787958597347,
+        "p95_abs_err": 0.10147682166516567,
+        "max_abs_err": 0.3545231711226723
+      }
+    },
+    "W/Uinf": {
+      "PINN_3D_NS": {
+        "mae": 0.02559967768292919,
+        "rmse": 0.04461005902180481,
+        "r2": 0.14020812718902476,
+        "bias": -0.0007029489034089744,
+        "p95_abs_err": 0.0997626215219497,
+        "max_abs_err": 0.31935618072748184
+      },
+      "Baseline_5NN": {
+        "mae": 0.0038344107248790282,
+        "rmse": 0.01017209368562099,
+        "r2": 0.9552957881270373,
+        "bias": 3.4225214385226116e-05,
+        "p95_abs_err": 0.01821999777108431,
+        "max_abs_err": 0.12829999951645732
+      },
+      "Baseline_Mean": {
+        "mae": 0.02833746591323566,
+        "rmse": 0.04811385931883017,
+        "r2": -0.00015688278967873615,
+        "bias": -0.00060259258275377,
+        "p95_abs_err": 0.10600089860575175,
+        "max_abs_err": 0.34999909418208625
+      }
+    }
+  },
+  "held_out_pde_residuals": {
+    "continuity": {
+      "mean_abs": 0.007379248738288879,
+      "p95_abs": 0.018422901816666126
+    },
+    "momentum_x": {
+      "mean_abs": 0.005581595469266176,
+      "p95_abs": 0.01673447899520397
+    },
+    "momentum_y": {
+      "mean_abs": 0.001835625502280891,
+      "p95_abs": 0.0042184337740764025
+    },
+    "momentum_z": {
+      "mean_abs": 0.0012693156022578478,
+      "p95_abs": 0.003348988399375229
+    }
+  },
+  "checkpoint": "D:\\agy\\AeroTwin\\results\\fluid_thermal_pinn\\piv_3d_br1\\piv_3d_br1_velocity_pinn.pt"
+}

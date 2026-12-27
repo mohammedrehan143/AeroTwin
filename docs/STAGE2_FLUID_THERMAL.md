@@ -1,72 +1,60 @@
-# AeroTwin Stage 2 — Physics-Informed Fluid and Thermal Modelling
+# AeroTwin Stage 2 — Fluid and Thermal PINN (Updated with Full 3D NASA PIV Validation)
 
-> **Status: PARTIALLY COMPLETE** (Governing-equation engine, coupled `FluidThermalPINN` architecture, independent multi-component loss module, and analytical/synthetic verification are complete and passing. Training on **real NASA EEE-HPT volumetric flow** remains **blocked** on missing bulk velocity $\mathbf{u}$, interior fluid volume mesh, gas property tables, and inlet/outlet boundary conditions.)
-
----
-
-## 1. Implemented Components
-
-| File | Responsibility |
-|---|---|
-| [src/physics/fluid_thermal.py](file:///D:/agy/AeroTwin/src/physics/fluid_thermal.py) | `FluidProperties`, `ReferenceScales`, exact PyTorch autograd operators (`_grad`, `_spatial_laplacian`, `_divergence_3d`), `incompressible_residuals`, `compressible_residuals`, `adiabatic_wall_residual`, `LossWeights`, `FluidThermalPINNLoss`. |
-| [src/models/fluid_thermal_pinn.py](file:///D:/agy/AeroTwin/src/models/fluid_thermal_pinn.py) | Versioned `FluidThermalPINN` (`(x, y, z, t) -> (u, v, w, p, T[, rho])`) with internal `[-1, 1]` scaling and exact physical chain-rule derivatives. Lives alongside `ThermalPINN v2` and Phase 9 models without modifying them. |
-| [tests/test_stage2_fluid_thermal.py](file:///D:/agy/AeroTwin/tests/test_stage2_fluid_thermal.py) | Closed-form analytical PDE checks, parameter validation, synthetic CPU training sanity test, checkpoint round-trip check, and read-only NASA surface interface check. |
+> **Overall Stage 2 Verdict: PARTIAL** *(Genuine 3D volumetric experimental velocity modelling with exact full 3D continuity **PASSED** on NASA `PIV_data.zip` `BR=1` (`25 × 72 × 140 = 252,000` voxels); coupled 2D centerline velocity+temperature **PASSED** on `u/Uinf, theta, rho_norm` in `Anemometry_data.zip`; **BLOCKED** for the rotating **NASA EEE-HPT 2-stage turbine blade** because no volumetric 3D CFD/experimental flow or solid mesh exists for that rotating geometry.)*
 
 ---
 
-## 2. Governing Equations & Units (SI)
+## 1. Completed Stage 2 Milestones
 
-All physical inputs and outputs use SI units: $x, y, z$ [m], $t$ [s], $\mathbf{u}=(u,v,w)$ [m/s], $p$ [Pa], $T$ [K], $\rho$ [kg/m³], $\mu$ [Pa·s], $c_p, c_v, R_s$ [J/(kg·K)], $k$ [W/(m·K)], $Q$ [W/m³].
-
-### A. Incompressible Regime (Analytical & Low-Mach Verification Only)
-- **Continuity:** $\nabla \cdot \mathbf{u} = 0$, scaled by $U_{\text{ref}} / L_{\text{ref}}$.
-- **Momentum:** $\rho(\partial_t \mathbf{u} + (\mathbf{u}\cdot\nabla)\mathbf{u}) + \nabla p - \mu\nabla^2\mathbf{u} - \rho\mathbf{g} = \mathbf{0}$, scaled by $\max(\rho_{\text{ref}} U_{\text{ref}}^2 / L_{\text{ref}},\, p_{\text{ref}} / L_{\text{ref}})$.
-- **Energy:** $\rho c_p(\partial_t T + \mathbf{u}\cdot\nabla T) - k\nabla^2 T - Q = 0$, scaled by $\max(\rho_{\text{ref}} c_p U_{\text{ref}} T_{\text{ref}} / L_{\text{ref}},\, k T_{\text{ref}} / L_{\text{ref}}^2)$.
-
-### B. Compressible Regime (Relevant to 7.65:1 Pressure-Ratio HPT Flow)
-- **Continuity:** $\partial_t \rho + \nabla \cdot (\rho\mathbf{u}) = 0$, scaled by $\max(\rho_{\text{ref}} U_{\text{ref}}/L_{\text{ref}},\, \rho_{\text{ref}}/t_{\text{ref}})$.
-- **Momentum (Stokes' hypothesis, bulk viscosity = 0):** $\rho(\partial_t \mathbf{u} + (\mathbf{u}\cdot\nabla)\mathbf{u}) + \nabla p - \nabla\cdot\boldsymbol{\tau} - \rho\mathbf{g} = \mathbf{0}$, with $\tau_{ij} = \mu(\partial_j u_i + \partial_i u_j) - \tfrac{2}{3}\mu(\nabla\cdot\mathbf{u})\delta_{ij}$.
-- **Energy (viscous dissipation neglected):** $\rho c_v(\partial_t T + \mathbf{u}\cdot\nabla T) + p(\nabla\cdot\mathbf{u}) - k\nabla^2 T - Q = 0$.
-- **Ideal-Gas EOS:** $p - \rho R_s T = 0$, scaled by $p_{\text{ref}}$.
-
-### C. Multi-Component Loss (Logged Independently)
-$$\mathcal{L}_{\text{total}} = \lambda_d \mathcal{L}_{\text{data}} + \lambda_c \mathcal{L}_{\text{continuity}} + \lambda_m \mathcal{L}_{\text{momentum}} + \lambda_e \mathcal{L}_{\text{energy}} + \lambda_{\text{eos}} \mathcal{L}_{\text{eos}} + \lambda_b \mathcal{L}_{\text{boundary}}$$
+1. **Analytical PDE Engine (`src/physics/fluid_thermal.py` + `src/models/fluid_thermal_pinn.py`)**
+   - Incompressible & compressible continuity, Navier–Stokes momentum (Stokes' hypothesis), energy, ideal-gas EOS, and adiabatic wall BC residual verified to `< 1e-10`–`< 1e-12` (`6/6` tests passing in `tests/test_stage2_fluid_thermal.py`).
+2. **Real Experimental 2D Centerline Velocity + Thermal PINN (`BR=1`, `Anemometry_data.zip`)**
+   - Trained & validated on `1,048` real hardware xT-probe measurements (`train = 768`, **untouched spatial holdout `test = 280`** in `x/D ∈ [3.5, 5.5]`).
+   - Reproducible across Local CPU (`torch 2.1.2+cpu`) and Google Colab GPU (`torch 2.14.1+cu130`, `total_loss = 0.19657` vs `0.19638`).
+   - Colab GPU held-out R²: `u/Uinf = +0.7351` (vs `5-NN +0.3652`), `theta = +0.9464` (vs `5-NN +0.8969`), `rho_norm = +0.8799` (vs `5-NN +0.8481`), `w/Uinf = +0.1791` (vs `5-NN +0.2229`).
+   - Limitation: 2D symmetry-plane continuity omits unmeasured out-of-plane $\partial v^*/\partial y^*$.
+3. **Real Experimental Full 3D Volumetric Velocity PINN (`BR=1`, `PIV_data.zip`)**
+   - Deep audit verified `PIV 3hole BR=1_Blk - Fig A5 - website.dat` is a **100% valid (`NUM=101..400`), genuine 3D volumetric grid (`25 × 72 × 140 = 252,000` voxels)** with all 3 velocity components `(U/Uinf, V/Uinf, W/Uinf)`.
+   - Enforces **exact full 3D continuity** $\frac{\partial U^*}{\partial X^*} + \frac{\partial V^*}{\partial Y^*} + \frac{\partial W^*}{\partial Z^*} = 0$ (**no omitted derivative**).
+   - **Strict leakage-free spatial holdout:** `4` complete unseen interior cross-planes (`X/D ∈ [2.669, 3.003, 3.336, 3.669]`, **`N_train = 211,680`**, **`N_test = 40,320`**).
 
 ---
 
-## 3. Data Provenance & Explicit Assumptions
+## 2. 3D NASA PIV Held-Out Results (`N = 40,320` Unseen Voxels, Exact Same Coordinates)
 
-- **Default gas properties** (`rho_ref=1.0`, `mu=1.8e-5`, `cp=1005.0`, `k=0.026`, `R_s=287.058`) are **configurable reference constants**, not measured NASA EEE-HPT combustion-gas property tables.
-- **Analytical/synthetic benchmarks** (`Poiseuille`, `Taylor–Green vortex`, linear compressible expansion, synthetic CPU training sanity run) verify **mathematical correctness only**. They are **NOT** NASA CFD solutions or real sensor measurements.
-- **Verified NASA EEE-HPT surface data limitations** (`data/processed/eee_hpt_airfoil_surface_clean.csv`, `20,992` rows):
-  - `sol_time = [0.0]` (steady-state only)
-  - `WallTemperature[K] = [0.0]` (adiabatic walls)
-  - `WallVelocity-X/Y/Z[m/s] = [0.0]` on all rows (no bulk velocity field $\mathbf{u}$)
-  - Pressure ratio `1259.28 / 164.51 = 7.65:1` (strongly compressible, turbulent, rotating flow)
-  - Surface-only (no volumetric fluid interior points)
+| Component | `v1` Raw Tanh (260 ep) | `Baseline_Mean` | `Baseline_5NN` | **`FourierFilmCooling3DPINN_v2`** | Winner |
+|---|---:|---:|---:|---:|---|
+| **`U/Uinf`** | `RMSE 0.1144` (`R² +0.3142`) | `0.1391` (`-0.0134`) | `0.0362` (`+0.9315`) | **`RMSE 0.0345` (`R² +0.9377`, `Bias +0.0017`, `P95 0.0687`)** | **`PINN_3D_v2`** |
+| **`V/Uinf`** | `RMSE 0.0477` (`R² -0.0075`) | `0.0476` (`-0.0035`) | `0.0115` (`+0.9418`) | **`RMSE 0.0086` (`R² +0.9670`, `Bias -0.0007`, `P95 0.0161`)** | **`PINN_3D_v2`** |
+| **`W/Uinf`** | `RMSE 0.0446` (`R² +0.1402`) | `0.0481` (`-0.0002`) | `0.0102` (`+0.9553`) | **`RMSE 0.0092` (`R² +0.9638`, `Bias -0.0003`, `P95 0.0192`)** | **`PINN_3D_v2`** |
 
----
+### Why `v2` Dramatically Outperformed `v1`
+1. **Target z-score normalization** eliminated the `9:1` variance imbalance (`std(U) = 0.135` vs `std(V, W) = 0.045`).
+2. **3D Fourier features + `SiLU` (`75,268` params)** overcame `Tanh` spectral bias on compact jet cores.
+3. **50/50 stratified training-only sampling** (`Y/D ≤ 2.2` jet core vs full training volume) prevented freestream collapse.
 
-## 4. Verification Results
-
-Executed command:
-```powershell
-python -m pytest tests/test_stage2_fluid_thermal.py -v
-```
-Result: **`6 passed in 8.35s`**
-- `test_physical_parameter_validation` — **PASSED**
-- `test_incompressible_poiseuille_and_linear_thermal_exact` — **PASSED** (`max |residual| < 1e-10`)
-- `test_incompressible_taylor_green_vortex_transient_exact` — **PASSED** (`max |residual| < 1e-10`)
-- `test_compressible_eos_and_conservation_manufactured_state` — **PASSED** (`max |residual| < 1e-11` / `< 1e-12`)
-- `test_synthetic_analytical_pinn_training_and_checkpoint` — **PASSED** (total & boundary losses dropped `> 75%` over 120 Adam steps on CPU; exact checkpoint reload verified)
-- `test_nasa_surface_boundary_interface_readonly` — **PASSED** (finite compressible PINN & `adiabatic_wall_residual` evaluation on real NASA surface coordinates and normals)
+### Real 3D Divergence Comparison (No Omitted Derivative)
+- **Experimental PIV finite-difference divergence** (`222,180` valid interior stencils): `mean |div_3d| = 0.0747`, **`median = 0.0132`**, `P95 = 0.4026`.
+- **`FourierFilmCooling3DPINN_v2` held-out autograd divergence** (`4,000` unseen voxels): `mean |div_3d| = 0.0824`, **`median = 0.0153`**, `P95 = 0.4288`.
 
 ---
 
-## 5. Missing Data Required to Fully Validate Stage 2 on NASA EEE-HPT
+## 3. Critical Limitations & Axis-Swap Warning
 
-To transition Stage 2 from **Partially Complete** to **Complete** on real turbine flow, the following verified inputs are required:
-1. Volumetric 3D fluid-passage mesh & CFD solution (`u, v, w, p, T, rho`).
-2. Temperature-dependent combustion-gas properties ($\mu(T), c_p(T), k(T), R_s$).
-3. Inlet total pressure/temperature/flow-angle and outlet static pressure boundary conditions.
-4. Rotating-frame terms (Coriolis/centrifugal forces) and turbulence closure (e.g., RANS eddy viscosity $\mu_t$) for high-Re turbine passages.
+- **Axis swap (`PIV` vs `Anemometry`):** `PIV` uses **`Y/D` = wall-normal, `Z/D` = spanwise**; `Anemometry` uses **`y/D` = spanwise, `z/D` = wall-normal**. Always permute axes explicitly before cross-dataset analysis.
+- **Flat-plate ≠ rotating HPT:** Both `PIV` and `Anemometry` come from the **flat-plate 3-hole heated inclined jet film-cooling rig**, **not** the rotating 2-stage NASA EEE-HPT turbine blade.
+- **Missing fields for full coupled 3D turbine Stage 2 → Stage 5:**
+  - `PIV` contains **no temperature `T` or pressure `p`**.
+  - Dimensional constants (`D, Uinf, Tinf, Tcool`) needed to convert normalized film-cooling results to SI.
+  - Volumetric 3D CFD/experimental `(u, v, w, p, T, rho)` inside the rotating EEE-HPT passages.
+  - Solid-blade tetrahedral mesh, alloy properties, non-adiabatic CHT BCs, and independent FEA stress reference.
+
+---
+
+## 4. Artifacts & Tests
+- [src/models/film_cooling_3d_pinn.py](file:///D:/agy/AeroTwin/src/models/film_cooling_3d_pinn.py)
+- [tests/test_stage2_3d_piv.py](file:///D:/agy/AeroTwin/tests/test_stage2_3d_piv.py) → **`3 passed in 5.80s`**
+- [docs/DATASET_COMPATIBILITY_REPORT.md](file:///D:/agy/AeroTwin/docs/DATASET_COMPATIBILITY_REPORT.md)
+- [notebooks/AeroTwin_Fluid_Thermal_PINN_Training.ipynb](file:///D:/agy/AeroTwin/notebooks/AeroTwin_Fluid_Thermal_PINN_Training.ipynb) (`26` cells, Sections 1–12, AST-verified)
+- `results/fluid_thermal_pinn/piv_3d_br1/piv_3d_br1_verdict.json` (`v1`) & `piv_3d_br1_fourier_v2_verdict.json` (`v2`)
+- `results/fluid_thermal_pinn/piv_3d_br1/piv_3d_br1_fourier_pinn_v2.pt`

@@ -1,0 +1,100 @@
+{
+  "timestamp_utc": "2026-12-27T16:23:01.927468+00:00",
+  "model": "FourierFilmCooling3DPINN_v2",
+  "dataset": "PIV_data.zip::PIV 3hole BR=1_Blk - Fig A5 - website.dat",
+  "provenance": "real_experimental_nasa_3d_piv",
+  "split": {
+    "total": 252000,
+    "train": 211680,
+    "test": 40320,
+    "held_out_planes_X_over_D": [
+      2.669,
+      3.003,
+      3.336,
+      3.669
+    ]
+  },
+  "elapsed_s": 43.01,
+  "parameter_count": 75268,
+  "history": [
+    {
+      "epoch": 0,
+      "total": 1.2279200553894043,
+      "data_norm": 1.2279200553894043,
+      "cont3D": 3.9214045344238e-09
+    },
+    {
+      "epoch": 100,
+      "total": 0.49438074231147766,
+      "data_norm": 0.491530179977417,
+      "cont3D": 0.011402273550629616
+    },
+    {
+      "epoch": 200,
+      "total": 0.15727245807647705,
+      "data_norm": 0.14843256771564484,
+      "cont3D": 0.035359568893909454
+    },
+    {
+      "epoch": 300,
+      "total": 0.06762977689504623,
+      "data_norm": 0.0617535263299942,
+      "cont3D": 0.023504996672272682
+    },
+    {
+      "epoch": 400,
+      "total": 0.05195869877934456,
+      "data_norm": 0.04414078965783119,
+      "cont3D": 0.03127163276076317
+    },
+    {
+      "epoch": 500,
+      "total": 0.039856232702732086,
+      "data_norm": 0.033522751182317734,
+      "cont3D": 0.025333920493721962
+    },
+    {
+      "epoch": 600,
+      "total": 0.03818381205201149,
+      "data_norm": 0.029761619865894318,
+      "cont3D": 0.03368877246975899
+    },
+    {
+      "epoch": 699,
+      "total": 0.03614621236920357,
+      "data_norm": 0.02964809536933899,
+      "cont3D": 0.025992467999458313
+    }
+  ],
+  "held_out_metrics_v2": {
+    "U/Uinf": {
+      "mae": 0.01948975935460083,
+      "rmse": 0.03449279695651233,
+      "r2": 0.9376741580125005,
+      "bias": 0.0017458889426456557,
+      "p95_abs_err": 0.06865896582603451
+    },
+    "V/Uinf": {
+      "mae": 0.004077679179895602,
+      "rmse": 0.008631154128497754,
+      "r2": 0.9670206673218048,
+      "bias": -0.0006838637002002788,
+      "p95_abs_err": 0.01614208724349734
+    },
+    "W/Uinf": {
+      "mae": 0.004848437464729325,
+      "rmse": 0.009159790367462544,
+      "r2": 0.9637507680768829,
+      "bias": -0.00031251450477575706,
+      "p95_abs_err": 0.019182414701208447
+    }
+  },
+  "held_out_continuity_3d_v2": {
+    "n_eval": 4000,
+    "mean_abs": 0.08241395652294159,
+    "median_abs": 0.015319488942623138,
+    "p95_abs": 0.42875404208898477
+  },
+  "note_vs_v1": "Target z-score scaling + Fourier features + stratified jet/full-volume sampling fixed v1 spectral bias & 9:1 U-over-V/W dominance.",
+  "checkpoint": "D:\\agy\\AeroTwin\\results\\fluid_thermal_pinn\\piv_3d_br1\\piv_3d_br1_fourier_pinn_v2.pt"
+}

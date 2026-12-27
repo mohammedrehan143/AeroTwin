@@ -50,7 +50,7 @@ The existing system does not yet provide validated volumetric solid-blade temper
 
 ## Stage 2 — Physics-Informed Fluid and Thermal Modelling
 
-**Status: Partially Complete (Physics Engine & Analytical Verification Done; NASA Volumetric Flow Blocked on Data)**
+**Status: Partially Complete (3D Experimental Film-Cooling Velocity PINN Validated on 252k Real NASA PIV Voxels + 2D Thermal Centerline PINN; Rotating EEE-HPT Volumetric Flow Blocked on Data)**
 
 The next stage will extend the existing PINN architecture to incorporate the governing equations of fluid flow and heat transfer.
 
