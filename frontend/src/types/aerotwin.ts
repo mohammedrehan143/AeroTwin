@@ -269,3 +269,72 @@ export interface ModelsStatusResponse {
     entry_count: number;
   };
 }
+
+export interface Stage3PerFileStats {
+  rows_raw: number;
+  dropped_nonfinite: number;
+  dropped_physical_range: number;
+  rows_kept: number;
+  unique_coord_uid: number;
+  measured_wire_offset_D: number;
+  expected_wire_offset_D: number;
+}
+
+export interface Stage3ThermoMetrics {
+  n: number;
+  si_linear_r2: number;
+  implied_T_pl_over_T_inf: number;
+  Ps_Pa_mean: number;
+  rho_kg_m3_mean: number;
+}
+
+export interface Stage3ValidationMetrics {
+  n: number;
+  mae: number;
+  rmse: number;
+  r2: number;
+  bias: number;
+  p95_abs_err: number;
+}
+
+export interface Stage3SensorReportResponse {
+  timestamp_utc: string;
+  stage: string;
+  preserved_stage2_checkpoints: {
+    before: Record<string, string>;
+    after: Record<string, string>;
+    all_unchanged: boolean;
+  };
+  ingestion_report: {
+    archive: string;
+    provenance: string;
+    rig_geometry: string;
+    coordinate_transform: string;
+    units_converted: Record<string, string>;
+    unavailable_metadata: string[];
+    total_rows: number;
+    unique_coord_uids: number;
+    flagged_theta_outliers: number;
+    per_file: Record<string, Stage3PerFileStats>;
+  };
+  split_verification: {
+    band_X_piv: [number, number];
+    train_rows: number;
+    test_rows: number;
+    duplicate_coord_overlap: number;
+  };
+  train_only_scaler: {
+    xyz_min: [number, number, number];
+    xyz_max: [number, number, number];
+    br_min: number;
+    br_max: number;
+    theta_mean: number;
+    theta_std: number;
+  };
+  si_thermodynamic_consistency: Record<string, Stage3ThermoMetrics>;
+  linked_stage2_independent_sensor_validation: Record<
+    string,
+    Record<string, Record<string, Stage3ValidationMetrics>>
+  >;
+  verdicts: Record<string, string>;
+}

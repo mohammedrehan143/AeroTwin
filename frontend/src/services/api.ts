@@ -13,6 +13,7 @@ import type {
   PredictionTask,
   RegistryEntry,
   SinglePredictResponse,
+  Stage3SensorReportResponse,
 } from "../types/aerotwin";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
@@ -49,4 +50,5 @@ export const api = {
   predictBatch: (payload: { blade_row: BladeRow; task: PredictionTask; coordinates_m: number[][] }) =>
     requestJson<BatchPredictResponse>("/api/predict/batch", { method: "POST", body: JSON.stringify(payload) }),
   history: () => requestJson<{ items: HistoryItem[] }>("/api/history"),
+  stage3SensorReport: () => requestJson<Stage3SensorReportResponse>("/api/sensors/stage3/report"),
 };

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Activity, BarChart3, Box, Cpu, Flame, History, RotateCcw, Thermometer } from "lucide-react";
+import { Activity, BarChart3, Box, Cpu, Flame, History, Radio, RotateCcw, Thermometer } from "lucide-react";
 import { api } from "./services/api";
+import { SensorIntegrationView } from "./components/SensorIntegrationView";
 import {
   TurbineAssemblyScene,
   type AssemblyInspectedInfo,
@@ -19,11 +20,12 @@ import type {
   PredictionTask,
   RegistryEntry,
   SinglePredictResponse,
+  Stage3SensorReportResponse,
   SurfaceFieldMode,
   ViewMode,
 } from "./types/aerotwin";
 
-type Page = "3d" | "analytics" | "overview" | "predict" | "performance" | "history";
+type Page = "3d" | "analytics" | "sensors" | "overview" | "predict" | "performance" | "history";
 
 const ROWS: BladeRow[] = ["Stator_1", "Rotor_1", "Stator_2", "Rotor_2"];
 
@@ -45,6 +47,9 @@ export default function App() {
   const [fieldMode, setFieldMode] = useState<SurfaceFieldMode>("cfd");
   const [registry, setRegistry] = useState<RegistryEntry[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [sensorReport, setSensorReport] = useState<Stage3SensorReportResponse | null>(null);
+  const [sensorReportLoading, setSensorReportLoading] = useState(false);
+  const [sensorReportError, setSensorReportError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isLoadingAssembly, setIsLoadingAssembly] = useState(true);
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
@@ -147,6 +152,20 @@ export default function App() {
       .catch((e: Error) => setInspectNotice(`CFD node lookup failed: ${e.message}`));
   };
 
+  const loadSensorReport = () => {
+    setSensorReportLoading(true);
+    setSensorReportError(null);
+    api
+      .stage3SensorReport()
+      .then(setSensorReport)
+      .catch((e: Error) => {
+        setSensorReport(null);
+        setSensorReportError(e.message);
+        addNotice(`Stage 3 sensor report unavailable: ${e.message}`);
+      })
+      .finally(() => setSensorReportLoading(false));
+  };
+
   const loadAll = () => {
     setApiError(null);
     setLoadNotices([]);
@@ -162,6 +181,7 @@ export default function App() {
     api.pinnSurface().then(setPinnSurface).catch((e: Error) => addNotice(`PINN v2 surface overlay unavailable: ${e.message}`));
     api.registry().then((r) => setRegistry(r.entries || [])).catch((e: Error) => addNotice(`Registry unavailable: ${e.message}`));
     api.history().then((h) => setHistory(h.items || [])).catch((e: Error) => addNotice(`History unavailable: ${e.message}`));
+    loadSensorReport();
   };
 
   useEffect(() => {
@@ -288,6 +308,15 @@ export default function App() {
           </button>
           <button className={`nav-btn ${page === "analytics" ? "active" : ""}`} onClick={() => { setPage("analytics"); refreshAnalytics(); }}>
             <Flame size={16} /> Thermal Analytics
+          </button>
+          <button
+            className={`nav-btn ${page === "sensors" ? "active" : ""}`}
+            onClick={() => {
+              setPage("sensors");
+              if (!sensorReport && !sensorReportLoading) loadSensorReport();
+            }}
+          >
+            <Radio size={16} /> Sensor Integration
           </button>
           <button className={`nav-btn ${page === "overview" ? "active" : ""}`} onClick={() => setPage("overview")}>
             <Activity size={16} /> Overview
@@ -726,6 +755,15 @@ export default function App() {
               </>
             )}
           </div>
+        )}
+
+        {page === "sensors" && (
+          <SensorIntegrationView
+            report={sensorReport}
+            loading={sensorReportLoading}
+            error={sensorReportError}
+            onRetry={loadSensorReport}
+          />
         )}
 
         {page === "overview" && (

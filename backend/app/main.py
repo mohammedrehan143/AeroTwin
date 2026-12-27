@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from app.core.config import Settings
 from app.services.inference import AeroTwinInferenceService
 from app.services.pinn_thermal_service import PinnThermalService
+from app.services.sensor_report import load_stage3_sensor_report
 
 settings = Settings.from_env()
 service = AeroTwinInferenceService(settings)
@@ -178,6 +179,23 @@ def predict_batch(req: BatchPredictRequest) -> dict:
 @app.get("/api/history")
 def get_history() -> dict:
     return {"items": service.history}
+
+
+@app.get("/api/sensors/stage3/report")
+def get_stage3_sensor_report() -> dict:
+    """Read-only endpoint serving the validated Stage 3 NASA sensor integration report."""
+    try:
+        return load_stage3_sensor_report(settings.project_root)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Stage 3 sensor audit report is unavailable.",
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Stage 3 sensor audit report failed schema validation: {exc}",
+        ) from exc
 
 
 @app.get("/api/models/status")
