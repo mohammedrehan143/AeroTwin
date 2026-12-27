@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -213,3 +213,57 @@ def get_pinn_thermal_surface() -> dict:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/roadmap/status")
+def get_roadmap_status() -> dict:
+    """Honest machine-readable status of AeroTwin roadmap stages 1-8."""
+    return {
+        "scientific_scope": (
+            "Live inference models predict steady-state adiabatic gas-phase CFD surface "
+            "StaticTemperature[K] only. Physics engines for Stages 2-5 are analytically "
+            "verified in src/ but lack real volumetric CFD, sensor, solid-mesh, and FEA datasets."
+        ),
+        "stages": [
+            {"stage": 1, "name": "Existing Foundation", "status": "complete"},
+            {"stage": 2, "name": "Physics-Informed Fluid and Thermal Modelling", "status": "partially_complete", "module": "src/physics/fluid_thermal.py"},
+            {"stage": 3, "name": "Real Sensor Data Integration", "status": "partially_complete", "module": "src/data/sensor_pipeline.py"},
+            {"stage": 4, "name": "3D Solid Blade Thermal Modelling", "status": "partially_complete", "module": "src/physics/solid_thermal.py"},
+            {"stage": 5, "name": "Thermal Stress Analysis", "status": "partially_complete", "module": "src/physics/thermoelasticity.py"},
+            {"stage": 6, "name": "Digital Twin Dashboard Integration", "status": "partially_complete"},
+            {"stage": 7, "name": "Real-Time Inference & Performance Validation", "status": "partially_complete", "endpoint": "/ws/predict"},
+            {"stage": 8, "name": "Final Deployment & Release", "status": "release_prep_complete_local"},
+        ],
+    }
+
+
+@app.websocket("/ws/predict")
+async def ws_predict(websocket: WebSocket):
+    """Stage 7 streaming inference over WebSocket using validated Phase 9 models."""
+    await websocket.accept()
+    try:
+        while True:
+            payload = await websocket.receive_json()
+            try:
+                blade_row = payload["blade_row"]
+                task = payload["task"]
+                x_m = float(payload["x_m"])
+                y_m = float(payload["y_m"])
+                z_m = float(payload["z_m"])
+                res = service.predict([x_m, y_m, z_m], blade_row, task)
+                await websocket.send_json({
+                    "ok": True,
+                    "blade_row": res["blade_row"],
+                    "task": res["task"],
+                    "selected_model": res["selected_model"],
+                    "temperature_K": res["predictions_K"][0],
+                    "nn_dist_mm": res["nn_dist_mm"][0],
+                    "ood_warning": res["ood_warning"],
+                    "warnings": res["warnings"],
+                })
+            except (KeyError, TypeError, ValueError) as exc:
+                await websocket.send_json({"ok": False, "error": str(exc)})
+            except RuntimeError as exc:
+                await websocket.send_json({"ok": False, "error": str(exc)})
+    except WebSocketDisconnect:
+        return

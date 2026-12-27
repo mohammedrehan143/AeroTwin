@@ -1,0 +1,54 @@
+{
+  "timestamp_utc": "2026-12-27T15:43:43.802372+00:00",
+  "device": "cpu",
+  "torch_version": "2.1.2+cpu",
+  "peak_python_traced_memory_MB": 18.85,
+  "cfd_speedup_note": "No conventional CFD solver runtime was executed or measured in this environment; therefore no CFD-vs-surrogate speedup ratio is claimed.",
+  "benchmarks": {
+    "phase9_knn_stator1_interp_single": {
+      "runs": 60,
+      "mean_ms": 5.0337,
+      "p50_ms": 4.7898,
+      "p95_ms": 7.6671,
+      "p99_ms": 8.885,
+      "min_ms": 2.9169,
+      "max_ms": 8.9384
+    },
+    "phase9_knn_stator1_interp_batch100": {
+      "runs": 40,
+      "mean_ms": 10.9269,
+      "p50_ms": 10.1315,
+      "p95_ms": 16.9731,
+      "p99_ms": 18.782,
+      "min_ms": 4.9843,
+      "max_ms": 19.5555
+    },
+    "phase9_mlp_rotor1_extrap_single": {
+      "runs": 60,
+      "mean_ms": 1.4936,
+      "p50_ms": 1.4208,
+      "p95_ms": 2.6654,
+      "p99_ms": 3.3746,
+      "min_ms": 0.8366,
+      "max_ms": 3.482
+    },
+    "phase9_mlp_rotor1_extrap_batch100": {
+      "runs": 40,
+      "mean_ms": 2.5712,
+      "p50_ms": 2.4675,
+      "p95_ms": 3.2564,
+      "p99_ms": 3.8667,
+      "min_ms": 1.6538,
+      "max_ms": 3.9601
+    },
+    "pinn_v2_experimental_single": {
+      "runs": 60,
+      "mean_ms": 0.6227,
+      "p50_ms": 0.6016,
+      "p95_ms": 0.9647,
+      "p99_ms": 1.1786,
+      "min_ms": 0.3712,
+      "max_ms": 1.2747
+    }
+  }
+}

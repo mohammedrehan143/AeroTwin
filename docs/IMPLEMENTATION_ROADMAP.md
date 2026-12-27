@@ -125,7 +125,7 @@ A coupled physics-informed model capable of representing fluid-flow and thermal 
 
 ## Stage 3 — Real Sensor Data Integration
 
-**Status: Planned Development**
+**Status: Partially Complete (Pipeline, Provenance Gate & Weighted Loss Done; Blocked on Real Hardware Sensor Data)**
 
 The target use case requires AeroTwin to learn from a limited number of real turbine sensor measurements.
 
@@ -163,7 +163,7 @@ A sensor-informed training and inference pipeline that combines limited real obs
 
 ## Stage 4 — Three-Dimensional Solid Blade Thermal Modelling
 
-**Status: Planned Development**
+**Status: Partially Complete (3D Conduction, CHT & Robin BC Engine Verified Analytically; Blocked on Solid Mesh & Alloy Data)**
 
 The current AeroTwin model predicts CFD surface temperatures. This stage will extend the thermal analysis into the solid interior of the turbine blade.
 
@@ -206,7 +206,7 @@ A thermal model capable of estimating temperature distribution across both the b
 
 ## Stage 5 — Thermal Stress Analysis
 
-**Status: Planned Development**
+**Status: Partially Complete (3D Linear Thermoelasticity & von Mises Engine Verified Analytically; Blocked on Solid Mesh & FEA Validation)**
 
 This stage will extend AeroTwin from thermal prediction to mechanical analysis.
 
@@ -248,7 +248,7 @@ A coupled thermal-structural analysis workflow that estimates blade displacement
 
 ## Stage 6 — Digital Twin Dashboard Integration
 
-**Status: Existing Dashboard — Planned Extensions**
+**Status: Partially Complete (Surface 3D + CFD/PINN/Error + `/api/roadmap/status` Live; Volumetric/Sensor/Stress Overlays Blocked on Real Data)**
 
 The current React and Three.js dashboard will be extended to display the outputs of the new physics-informed and thermal-structural models.
 
@@ -286,7 +286,7 @@ An integrated engineering dashboard that allows users to explore turbine geometr
 
 ## Stage 7 — Real-Time Inference and Computational Performance Validation
 
-**Status: Planned Development**
+**Status: Partially Complete (`WS /ws/predict` & Real CPU Latency Benchmark Implemented; CFD Solver Runtime Comparison Pending)**
 
 This stage will connect the modelling pipeline to the dashboard and evaluate the practical computational benefits of AeroTwin.
 
@@ -325,7 +325,7 @@ Claims about reduced CFD computation time will be made only after comparison aga
 
 ## Stage 8 — Final Deployment and Release
 
-**Status: Release Preparation**
+**Status: Release Prep Complete (Local); Cloud Push & Live Deployment Pending External Render/Vercel Accounts**
 
 The final stage will prepare AeroTwin for public access and demonstration.
 
