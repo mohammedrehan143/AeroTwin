@@ -58,3 +58,33 @@
 - [notebooks/AeroTwin_Fluid_Thermal_PINN_Training.ipynb](file:///D:/agy/AeroTwin/notebooks/AeroTwin_Fluid_Thermal_PINN_Training.ipynb) (`26` cells, Sections 1–12, AST-verified)
 - `results/fluid_thermal_pinn/piv_3d_br1/piv_3d_br1_verdict.json` (`v1`) & `piv_3d_br1_fourier_v2_verdict.json` (`v2`)
 - `results/fluid_thermal_pinn/piv_3d_br1/piv_3d_br1_fourier_pinn_v2.pt`
+
+---
+
+## 5. BR=1 → BR=2 Cross-Configuration Generalization Verdict: **PARTIAL**
+
+Run strictly via [validation/run_cross_br_experiment.py](file:///D:/agy/AeroTwin/validation/run_cross_br_experiment.py) (`BR=2` completely excluded from training, normalization, and tuning; original `BR=1` checkpoint SHA-256 verified **unchanged**: `29a868d5898ecc4a`).
+
+### Grid Audit (`BR=1` vs `BR=2`)
+- Both `(252,000, 22)`, `100%` valid (`BR=2 NUM=112..400`), **`max |BR1_xyz - BR2_xyz| = 0.0`**.
+- **Physical regime shift (doubled blowing ratio):** `max U/Uinf` jumps `1.666 → 3.028` (`std 0.135 → 0.258`); `max V/Uinf` jumps `0.639 → 1.411` (`std 0.045 → 0.134`); `W/Uinf std 0.046 → 0.075`.
+
+### Full-Volume `BR=2` Benchmark (`N = 252,000` Unseen Voxels)
+
+| Component | Model (BR=1 Trained Only) | MAE | RMSE | R² | Bias | P95 \|Err\| |
+|---|---|---:|---:|---:|---:|---:|
+| **`U/Uinf`** | `PINN_3D_BR1_frozen` | 0.0830 | **0.2053** | **+0.3681** | -0.0689 | 0.4614 |
+| `U/Uinf` | `Baseline_5NN_BR1` | **0.0794** | 0.2061 | +0.3634 | -0.0687 | **0.4602** |
+| `U/Uinf` | `Baseline_Mean_BR1` | 0.1400 | 0.2681 | -0.0778 | -0.0720 | 0.6012 |
+| **`V/Uinf`** | `PINN_3D_BR1_frozen` | 0.0439 | 0.0995 | +0.4517 | -0.0036 | 0.1967 |
+| `V/Uinf` | `Baseline_5NN_BR1` | **0.0437** | **0.0994** | **+0.4533** | -0.0032 | **0.1945** |
+| `V/Uinf` | `Baseline_Mean_BR1` | 0.0577 | 0.1344 | -0.0005 | -0.0030 | 0.2549 |
+| **`W/Uinf`** | `PINN_3D_BR1_frozen` | 0.0284 | 0.0545 | +0.4771 | +0.0000 | 0.1261 |
+| `W/Uinf` | `Baseline_5NN_BR1` | **0.0279** | **0.0543** | **+0.4805** | +0.0001 | **0.1240** |
+| `W/Uinf` | `Baseline_Mean_BR1` | 0.0444 | 0.0753 | -0.0000 | +0.0000 | 0.1783 |
+
+### Regional Breakdown & Divergence
+- **Outer freestream (`Y/D > 2.2`):** **`U R² = +0.8581`**, **`W R² = +0.7013`** *(transfers well!)*; `V R² = -0.0481` *(near-zero variance)*.
+- **Jet core (`Y/D ≤ 2.2`):** `U R² = +0.2592`, `V R² = +0.4452`, `W R² = +0.4155` *(unconditioned `(X, Y, Z)` model cannot know `BR` doubled — matches `5-NN` within `±0.001` RMSE)*.
+- **3D divergence on `BR=2`:** Experimental FD `mean = 0.1570`, `median = 0.0254`, `P95 = 0.7923` vs frozen `BR=1` PINN autograd `mean = 0.0729`, `median = 0.0169`, `P95 = 0.3743`.
+- **Saved artifacts:** `results/fluid_thermal_pinn/cross_br_generalization/` (checkpoint, JSON metrics, training history, 3× `300 DPI` PNG figures).

@@ -53,6 +53,11 @@ Computed via centered finite differences across all **`222,180` valid interior s
 - `P95 |div_3d| = 0.4026` *(concentrated near jet core due to heated thermal expansion & `ΔX/D = 0.333` finite-difference spacing)*
 - Individual term magnitudes: `mean |dU/dX| = 0.0169`, `mean |dV/dY| = 0.0300`, `mean |dW/dZ| = 0.0497`.
 
+### `BR=2` Grid Compatibility & Divergence Check (`PIV 3hole BR=2_Blk`)
+- **Exact grid match:** `(252,000, 22)`, `100%` valid (`NUM=112..400`), **`max |BR1_xyz - BR2_xyz| = 0.0`**.
+- **Velocity regime shift (`BR=1 → BR=2`):** `max U/Uinf`: `1.666 → 3.028` (`std 0.135 → 0.258`); `max V/Uinf`: `0.639 → 1.411` (`std 0.045 → 0.134`); `W/Uinf std`: `0.046 → 0.075`.
+- **Real experimental `BR=2` 3D divergence** (`222,180` stencils): `mean = 0.1570`, `median = 0.0254`, `P95 = 0.7923` (~`2×` `BR=1`).
+
 ---
 
 ## 5. Best 3D Dataset Selection & Remaining Blockers
