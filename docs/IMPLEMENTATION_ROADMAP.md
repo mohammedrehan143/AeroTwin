@@ -163,7 +163,7 @@ A sensor-informed training and inference pipeline that combines limited real obs
 
 ## Stage 4 — Three-Dimensional Solid Blade Thermal Modelling
 
-**Status: Partially Complete (3D Conduction, CHT & Robin BC Engine Verified Analytically; Blocked on Solid Mesh & Alloy Data)**
+**Status: Partially Complete (Watertight Blade Shells, Interior Sampler, `k_s(T)` Conduction & 2-Way Analytical 400:1 CHT PASS; NASA Solid Tet Mesh, Alloy Tables & Real CHT Blocked)**
 
 The current AeroTwin model predicts CFD surface temperatures. This stage will extend the thermal analysis into the solid interior of the turbine blade.
 

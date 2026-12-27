@@ -1,0 +1,183 @@
+{
+  "timestamp_utc": "2026-12-27T17:00:15.581139+00:00",
+  "stage": "Stage 4 \u2014 3D Solid Blade Thermal Modelling & CHT",
+  "preserved_stage2_checkpoints": {
+    "before": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e",
+      "thermal_lopo_X3_holdout.pt": "c6a1a698e6b89d57",
+      "thermal_lopo_X6_holdout.pt": "0733b4d8465a8394"
+    },
+    "after": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e",
+      "thermal_lopo_X3_holdout.pt": "c6a1a698e6b89d57",
+      "thermal_lopo_X6_holdout.pt": "0733b4d8465a8394"
+    },
+    "all_unchanged": true
+  },
+  "nasa_eee_hpt_blade_shell_audit": {
+    "Stator_1": {
+      "vertices": 818,
+      "triangles": 1632,
+      "is_watertight": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "volume_mm3": 7415.59,
+      "surface_area_mm2": 7190.41,
+      "x_bounds_m": [
+        6.305739,
+        6.34021
+      ],
+      "gas_surface_temp_range_K": [
+        1570.17,
+        1588.25
+      ],
+      "interior_sampling": {
+        "blade_row": "Stator_1",
+        "tested_candidates": 1000,
+        "accepted_interior_points": 200,
+        "fill_ratio_est": 0.22
+      }
+    },
+    "Rotor_1": {
+      "vertices": 818,
+      "triangles": 1632,
+      "is_watertight": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "volume_mm3": 3086.49,
+      "surface_area_mm2": 4245.1,
+      "x_bounds_m": [
+        6.350594,
+        6.379666
+      ],
+      "gas_surface_temp_range_K": [
+        1413.77,
+        1564.03
+      ],
+      "interior_sampling": {
+        "blade_row": "Rotor_1",
+        "tested_candidates": 1000,
+        "accepted_interior_points": 200,
+        "fill_ratio_est": 0.227
+      }
+    },
+    "Stator_2": {
+      "vertices": 818,
+      "triangles": 1632,
+      "is_watertight": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "volume_mm3": 11044.22,
+      "surface_area_mm2": 11479.73,
+      "x_bounds_m": [
+        6.401645,
+        6.4539420000000005
+      ],
+      "gas_surface_temp_range_K": [
+        1296.99,
+        1326.91
+      ],
+      "interior_sampling": {
+        "blade_row": "Stator_2",
+        "tested_candidates": 2000,
+        "accepted_interior_points": 200,
+        "fill_ratio_est": 0.198
+      }
+    },
+    "Rotor_2": {
+      "vertices": 818,
+      "triangles": 1632,
+      "is_watertight": true,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "volume_mm3": 4806.77,
+      "surface_area_mm2": 6605.13,
+      "x_bounds_m": [
+        6.464041,
+        6.497562
+      ],
+      "gas_surface_temp_range_K": [
+        1166.02,
+        1364.94
+      ],
+      "interior_sampling": {
+        "blade_row": "Rotor_2",
+        "tested_candidates": 1000,
+        "accepted_interior_points": 200,
+        "fill_ratio_est": 0.2
+      }
+    }
+  },
+  "analytical_two_way_cht_benchmark": {
+    "provenance": "analytical_composite_slab_benchmark_NOT_NASA_solid_data",
+    "k_f_W_mK": 0.05,
+    "k_s_W_mK": 20.0,
+    "conductivity_ratio": 400.0,
+    "metrics": {
+      "exact_heat_flux_W_m2": 2493.7655860349128,
+      "exact_interface_temp_K": 1001.2468827930174,
+      "pred_interface_temp_fluid_K": 1000.817138671875,
+      "pred_interface_temp_solid_K": 1001.4454956054688,
+      "interface_temp_jump_K": 0.62835693359375,
+      "fluid_mae_K": 1.02685549223341,
+      "solid_mae_K": 0.10322426442961159,
+      "elapsed_s": 39.91
+    },
+    "history": [
+      {
+        "epoch": 0,
+        "total": 9.368369102478027,
+        "if_temp_mse": 0.2771436274051666,
+        "if_flux_mse": 0.01508503407239914,
+        "pde_f": 0.0029325850773602724,
+        "pde_s": 6.455421157625096e-07
+      },
+      {
+        "epoch": 200,
+        "total": 0.0131303109228611,
+        "if_temp_mse": 0.00029195647221058607,
+        "if_flux_mse": 0.001236724783666432,
+        "pde_f": 0.000656510004773736,
+        "pde_s": 4.327974238549359e-06
+      },
+      {
+        "epoch": 400,
+        "total": 0.0005559754790738225,
+        "if_temp_mse": 1.0489882242836757e-06,
+        "if_flux_mse": 2.3438451535184868e-06,
+        "pde_f": 0.00048285070806741714,
+        "pde_s": 4.064966560690664e-06
+      },
+      {
+        "epoch": 600,
+        "total": 0.0003292784676887095,
+        "if_temp_mse": 7.575957283734169e-07,
+        "if_flux_mse": 2.682041213120101e-06,
+        "pde_f": 0.0002862455148715526,
+        "pde_s": 3.2250575259240577e-06
+      },
+      {
+        "epoch": 799,
+        "total": 0.0003133394639007747,
+        "if_temp_mse": 4.565243045817624e-07,
+        "if_flux_mse": 1.0933000567092677e-06,
+        "pde_f": 0.00028531195130199194,
+        "pde_s": 3.640476052169106e-06
+      }
+    ]
+  },
+  "verdicts": {
+    "watertight_blade_shell_ingestion_and_interior_sampler": "PASS",
+    "temperature_dependent_k_conduction_pde": "PASS",
+    "two_way_cht_analytical_composite_slab": "PASS",
+    "nasa_eee_hpt_solid_volumetric_tet_mesh": "BLOCKED (EEE_Files.zip has surface CAD only; no solid .vtk/.msh/.cgns)",
+    "verified_blade_alloy_properties_and_cooling_bcs": "BLOCKED (absent from NASA archives)",
+    "experimentally_validated_turbine_blade_cht": "BLOCKED (requires real non-adiabatic CHT/FEA reference)"
+  }
+}
