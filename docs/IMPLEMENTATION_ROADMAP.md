@@ -163,7 +163,7 @@ A sensor-informed training and inference pipeline that combines limited real obs
 
 ## Stage 4 — Three-Dimensional Solid Blade Thermal Modelling
 
-**Status: Partially Complete (Shell Winding Fix `0` Inconsistent Half-Edges, 4 VTK Tet Meshes, `NASA-CR-167955` Alloys & BCs, `k_s(T)` Conduction, 3D Robin BC `MAE 0.228 K` & 2-Way 400:1 CHT PASS; CDT Mesher, Full `MA754`/`René 150` Tables, Cooling CAD & Real CHT Validation Blocked)**
+**Status: Implementation PASS / Real Turbine CHT BLOCKED — Overall PARTIAL (12/12 Conformal Gmsh Tet Meshes `VALID=True` w/ `0` Pinch Edges, 4-Row 3D P1 FEM Convergence, `Rotor_1` PINN vs FEM `MAE 0.192 K` / `R² 0.999998`, `NASA-CR-167955` Alloys & Separated Scenarios PASS; Cooling CAD, Full Alloy Tables & Real CHT Reference Data Blocked)**
 
 The current AeroTwin model predicts CFD surface temperatures. This stage will extend the thermal analysis into the solid interior of the turbine blade.
 
