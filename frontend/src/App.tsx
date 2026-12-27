@@ -27,6 +27,7 @@ import type {
   SinglePredictResponse,
   Stage3SensorPointsResponse,
   Stage3SensorReportResponse,
+  Stage3SensorSlicesResponse,
   SurfaceFieldMode,
   ViewerWorkspaceMode,
   ViewMode,
@@ -61,13 +62,20 @@ export default function App() {
   const [viewerWorkspace, setViewerWorkspace] = useState<ViewerWorkspaceMode>("turbine");
   const [selectedComponent, setSelectedComponent] = useState<BladeRow | null>(null);
   const [sensorPoints, setSensorPoints] = useState<Stage3SensorPointsResponse | null>(null);
+  const [sensorSlices, setSensorSlices] = useState<Stage3SensorSlicesResponse | null>(null);
   const [sensorPointsLoading, setSensorPointsLoading] = useState(false);
   const [sensorPointsError, setSensorPointsError] = useState<string | null>(null);
-  const [sensorBrFilter, setSensorBrFilter] = useState<"all" | "1" | "2">("all");
+  const [sensorBrFilter, setSensorBrFilter] = useState<"all" | "1" | "2">("1");
   const [sensorKindFilter, setSensorKindFilter] = useState<"all" | "centerline" | "xplanes">("all");
   const [sensorColorBy, setSensorColorBy] = useState<"theta" | "br" | "outlier">("theta");
   const [sensorHighlightOutliers, setSensorHighlightOutliers] = useState(true);
   const [sensorPointSize, setSensorPointSize] = useState(0.14);
+  const [sensorShowSlices, setSensorShowSlices] = useState(true);
+  const [sensorShowIr, setSensorShowIr] = useState(true);
+  const [sensorShowArrows, setSensorShowArrows] = useState(true);
+  const [sensorCutawayPlate, setSensorCutawayPlate] = useState(true);
+  const [sensorHoleAngleDeg, setSensorHoleAngleDeg] = useState(30);
+  const [sensorResetSignal, setSensorResetSignal] = useState(0);
   const [selectedSensorPt, setSelectedSensorPt] = useState<SelectedSensorPoint | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isLoadingAssembly, setIsLoadingAssembly] = useState(true);
@@ -200,6 +208,19 @@ export default function App() {
         setSensorPointsError(e.message);
       })
       .finally(() => setSensorPointsLoading(false));
+
+    if (br === "1" || br === "2") {
+      api
+        .stage3SensorSlices(br)
+        .then(setSensorSlices)
+        .catch((e: Error) => {
+          setSensorSlices(null);
+          addNotice(`Sensor rig planar slices unavailable: ${e.message}`);
+        });
+    } else {
+      // Do not blend BR=1 and BR=2 regimes into one interpolated slice
+      setSensorSlices(null);
+    }
   };
 
   const loadAll = () => {
@@ -761,17 +782,26 @@ export default function App() {
               <>
                 <FlatPlateSensorScene
                   data={sensorPoints}
+                  slicesData={sensorSlices}
                   loading={sensorPointsLoading}
                   error={sensorPointsError}
                   colorBy={sensorColorBy}
+                  planeFilter={sensorKindFilter}
                   highlightOutliers={sensorHighlightOutliers}
                   pointSize={sensorPointSize}
+                  showSlices={sensorShowSlices && sensorBrFilter !== "all"}
+                  showIrFootprint={sensorShowIr && sensorBrFilter !== "all"}
+                  showFlowArrows={sensorShowArrows}
+                  cutawayPlate={sensorCutawayPlate}
+                  holeInclinationDeg={sensorHoleAngleDeg}
+                  selectedPoint={selectedSensorPt}
+                  resetSignal={sensorResetSignal}
                   onSelectPoint={setSelectedSensorPt}
                 />
 
-                {/* Left Controls for Separate Flat-Plate Sensor Rig */}
-                <div className="hud-panel hud-left">
-                  <div className="hud-heading">Sensor Rig Filters</div>
+                {/* Left Controls for Physical Flat-Plate Film-Cooling Rig */}
+                <div className="hud-panel hud-left" style={{ maxHeight: "calc(100% - 175px)", overflowY: "auto" }}>
+                  <div className="hud-heading">Film-Cooling Rig Controls</div>
                   <div>
                     <label className="hud-label">Blowing Ratio (BR)</label>
                     <div className="chip-row">
@@ -814,14 +844,45 @@ export default function App() {
                       </button>
                     </div>
                   </div>
-                  <label className="hud-toggle-row">
-                    <span>Highlight Outliers (Pink)</span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    <label className="hud-label">Rig &amp; Field Layers</label>
+                    <label className="hud-toggle-row">
+                      <span>2D Planar Slices (&theta;, no extrap.)</span>
+                      <input type="checkbox" checked={sensorShowSlices} onChange={(e) => setSensorShowSlices(e.target.checked)} />
+                    </label>
+                    <label className="hud-toggle-row">
+                      <span>IR Wall Footprint (eta_IR)</span>
+                      <input type="checkbox" checked={sensorShowIr} onChange={(e) => setSensorShowIr(e.target.checked)} />
+                    </label>
+                    <label className="hud-toggle-row">
+                      <span>Flow &amp; Jet Arrows</span>
+                      <input type="checkbox" checked={sensorShowArrows} onChange={(e) => setSensorShowArrows(e.target.checked)} />
+                    </label>
+                    <label className="hud-toggle-row">
+                      <span>Cutaway Plate / Plenum</span>
+                      <input type="checkbox" checked={sensorCutawayPlate} onChange={(e) => setSensorCutawayPlate(e.target.checked)} />
+                    </label>
+                    <label className="hud-toggle-row">
+                      <span>Highlight Outliers (Pink)</span>
+                      <input
+                        type="checkbox"
+                        checked={sensorHighlightOutliers}
+                        onChange={(e) => setSensorHighlightOutliers(e.target.checked)}
+                      />
+                    </label>
+                  </div>
+                  <div>
+                    <label className="hud-label">Hole Angle (Schematic: {sensorHoleAngleDeg}&deg;)</label>
                     <input
-                      type="checkbox"
-                      checked={sensorHighlightOutliers}
-                      onChange={(e) => setSensorHighlightOutliers(e.target.checked)}
+                      type="range"
+                      min="20"
+                      max="45"
+                      step="1"
+                      value={sensorHoleAngleDeg}
+                      onChange={(e) => setSensorHoleAngleDeg(parseInt(e.target.value, 10))}
+                      style={{ width: "100%" }}
                     />
-                  </label>
+                  </div>
                   <div>
                     <label className="hud-label">Point Size ({sensorPointSize.toFixed(2)})</label>
                     <input
@@ -834,55 +895,84 @@ export default function App() {
                       style={{ width: "100%" }}
                     />
                   </div>
+                  <button className="hud-btn" onClick={() => setSensorResetSignal((n) => n + 1)}>
+                    <RotateCcw size={13} /> Reset Rig Camera
+                  </button>
                 </div>
 
-                {/* Right Provenance Card */}
-                <div className="hud-panel hud-right" style={{ width: 256 }}>
-                  <div className="hud-heading">Experimental Rig Provenance</div>
-                  <div className="overview-kv"><span>Archive</span><span>Anemometry_data.zip</span></div>
+                {/* Right Provenance & Geometry Assumptions Card */}
+                <div className="hud-panel hud-right" style={{ width: 266 }}>
+                  <div className="hud-heading">NASA 3-Hole Film-Cooling Rig</div>
                   <div className="overview-kv"><span>Provenance</span><span style={{ color: "#4ade80" }}>real_sensor</span></div>
-                  <div className="overview-kv"><span>Frame</span><span>(x, z_temp, +y)_Anem</span></div>
+                  <div className="overview-kv"><span>Hole Pitch (IR)</span><span>P/D = 3.0 (&minus;3, 0, +3)</span></div>
+                  <div className="overview-kv"><span>Injection Datum</span><span>X/D = 0.0, Y/D = 0.0</span></div>
+                  <div className="overview-kv"><span>Coord Transform</span><span>(x, z_temp, +y)_Anem</span></div>
+                  <div className="overview-kv"><span>Bore Angle</span><span style={{ color: "#fcd34d" }}>{sensorHoleAngleDeg}&deg; (schematic)</span></div>
                   {sensorPoints && (
                     <>
-                      <div className="overview-kv"><span>Shown / Total</span><span>{sensorPoints.returned_count.toLocaleString()} / {sensorPoints.total_available.toLocaleString()}</span></div>
-                      <div className="overview-kv"><span>X/D Range</span><span>[{sensorPoints.bounds.X_piv[0].toFixed(2)}, {sensorPoints.bounds.X_piv[1].toFixed(2)}]</span></div>
+                      <div className="overview-kv"><span>Measured Dots</span><span>{sensorPoints.returned_count.toLocaleString()} / {sensorPoints.total_available.toLocaleString()}</span></div>
                       <div className="overview-kv"><span>&theta; Range</span><span>[{sensorPoints.bounds.theta[0].toFixed(3)}, {sensorPoints.bounds.theta[1].toFixed(3)}]</span></div>
-                      <div className="overview-kv"><span>Outliers Shown</span><span style={{ color: "#f472b6" }}>{sensorPoints.outlier_count_returned}</span></div>
                     </>
                   )}
-                  <div className="hud-note" style={{ color: "#fde68a" }}>
-                    <strong>Separate flat-plate 3-hole film-cooling rig.</strong> These dimensionless points are intentionally NOT mapped onto the rotating EEE-HPT turbine geometry.
-                  </div>
+                  {sensorBrFilter === "all" && (sensorShowSlices || sensorShowIr) ? (
+                    <div className="hud-note" style={{ color: "#fcd34d" }}>
+                      Select <strong>BR=1</strong> or <strong>BR=2</strong> to display non-extrapolating 2D planar slices &amp; IR wall footprint (regimes are never blended).
+                    </div>
+                  ) : (
+                    <div className="hud-note">
+                      <strong>Dots = real measured observations.</strong> Translucent planes = 2D Delaunay linear interpolation inside measured planes only (no 3D gap extrapolation).
+                      Hole angle, plate thickness (1.6 D), &amp; plenum are <em>schematic assumptions</em>.
+                    </div>
+                  )}
                 </div>
 
                 {/* Bottom-Left Selected Sensor Point Inspector */}
-                <div className="hud-panel hud-inspect">
+                <div className="hud-panel hud-inspect" style={{ width: 272 }}>
                   <div className="hud-heading">Sensor Observation</div>
                   {selectedSensorPt ? (
                     <>
                       <div className="overview-kv"><span>Plane / BR</span><span>{selectedSensorPt.source_kind} &bull; BR={selectedSensorPt.BR}</span></div>
                       <div className="overview-kv"><span>(X, Y, Z)/D</span><span>({selectedSensorPt.X_piv.toFixed(3)}, {selectedSensorPt.Y_piv.toFixed(3)}, {selectedSensorPt.Z_piv.toFixed(3)})</span></div>
+                      <div className="overview-kv"><span>Wire Offset</span><span style={{ color: "#38bdf8" }}>+{selectedSensorPt.wire_offset_D.toFixed(4)} D</span></div>
                       <div className="overview-kv"><span>Measured &theta;</span><span style={{ color: "#facc15" }}>{selectedSensorPt.theta.toFixed(4)}</span></div>
                       <div className="overview-kv"><span>MAD Outlier?</span><span style={{ color: selectedSensorPt.is_theta_outlier ? "#f472b6" : "#4ade80" }}>{selectedSensorPt.is_theta_outlier ? "Flagged (retained)" : "Normal"}</span></div>
+                      <div className="hud-note" style={{ marginTop: 4 }}>{selectedSensorPt.source_file}</div>
                     </>
                   ) : (
                     <div className="hud-note" style={{ marginTop: 0 }}>
-                      Click any experimental measurement point to inspect its transformed coordinates (X/D, Y/D, Z/D) and measured &theta;.
+                      Click any real measurement dot to inspect transformed (X/D, Y/D, Z/D), per-file wire offset, source file, and measured &theta;.
                     </div>
                   )}
                 </div>
 
-                {/* Bottom-Center Colorbar */}
-                {sensorPoints && sensorColorBy === "theta" && (
+                {/* Bottom-Center Dual Legend (Measured theta vs IR eta_IR) */}
+                {sensorPoints && (
                   <div className="hud-panel hud-colorbar">
-                    <div className="colorbar-title">Measured Dimensionless Temperature &theta; (NASA Flat-Plate Rig)</div>
-                    <div className="colorbar-gradient" />
-                    <div className="colorbar-ticks">
-                      <span>{Math.max(sensorPoints.bounds.theta[0], -0.05).toFixed(2)}</span>
-                      <span>0.30</span>
-                      <span>0.65</span>
-                      <span>{Math.min(sensorPoints.bounds.theta[1], 1.0).toFixed(2)}</span>
-                    </div>
+                    {sensorColorBy === "theta" ? (
+                      <>
+                        <div className="colorbar-title">
+                          Dimensionless &theta; &mdash; Solid Dots: Measured | Planes: 2D Linear (No Extrap.)
+                        </div>
+                        <div className="colorbar-gradient" />
+                        <div className="colorbar-ticks">
+                          <span>-0.02 (Free)</span>
+                          <span>0.30</span>
+                          <span>0.62</span>
+                          <span>0.92 (Coolant)</span>
+                        </div>
+                      </>
+                    ) : sensorColorBy === "br" ? (
+                      <div style={{ display: "flex", justifyContent: "center", gap: 16, fontSize: 11.5 }}>
+                        <span style={{ color: "#38bdf8", fontWeight: 700 }}>&bull; BR = 1</span>
+                        <span style={{ color: "#fb923c", fontWeight: 700 }}>&bull; BR = 2</span>
+                        <span style={{ color: "#f472b6", fontWeight: 600 }}>&bull; MAD Outlier</span>
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", justifyContent: "center", gap: 16, fontSize: 11.5 }}>
+                        <span style={{ color: "#38bdf8", fontWeight: 700 }}>&bull; Normal Observation</span>
+                        <span style={{ color: "#f472b6", fontWeight: 700 }}>&bull; Flagged MAD Outlier (&gt;5&sigma;, retained)</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </>

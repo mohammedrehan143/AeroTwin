@@ -5,12 +5,15 @@ from __future__ import annotations
 import json
 import re
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any
 
 STAGE3_REPORT_REL_PATH = Path("results") / "stage3_sensors" / "stage3_sensor_audit_report.json"
 _CACHED_POINTS_DF: Any = None
 _CACHED_POINTS_ZIP_MTIME: float | None = None
+_CACHED_IR_GRIDS: dict[str, dict[str, Any]] = {}
+_CACHED_IR_ZIP_MTIME: float | None = None
 
 _REQUIRED_TOP_LEVEL_TYPES: dict[str, type] = {
     "timestamp_utc": str,
@@ -257,5 +260,243 @@ def load_stage3_sensor_points(
         "BR": [int(v) for v in work["BR"].to_numpy()],
         "theta": [round(float(v), 5) for v in theta_vals],
         "source_kind": [str(v) for v in work["source_kind"].to_numpy()],
+        "source_file": [str(v) for v in work["source_file"].to_numpy()],
+        "wire_offset_D": [round(float(v), 5) for v in work["wire_offset_D"].to_numpy()],
         "is_theta_outlier": [bool(v) for v in work["is_theta_outlier"].to_numpy()],
+    }
+
+
+def _build_2d_triangulated_slice(
+    name: str,
+    kind: str,
+    plane_coord_value: float,
+    pts_3d: Any,
+    uv_2d: Any,
+    theta_vals: Any,
+    max_edge_ratio: float = 3.2,
+) -> dict[str, Any]:
+    """Build a strictly non-extrapolating 2D Delaunay mesh of REAL measured points.
+
+    Vertices are exact experimental observations; long exterior hull triangles spanning
+    unmeasured gaps are pruned so zero extrapolation occurs outside sensor coverage.
+    """
+    import numpy as np
+    from scipy.spatial import Delaunay
+
+    # Deduplicate identical 2D coordinates by averaging theta (prevents degenerate zero-area tris)
+    uv_key = np.round(uv_2d, 4)
+    uniq_uv, inv = np.unique(uv_key, axis=0, return_inverse=True)
+    if len(uniq_uv) < 3:
+        return {"name": name, "kind": kind, "plane_value_D": round(float(plane_coord_value), 3), "positions": [], "theta": [], "indices": []}
+
+    sums_xyz = np.zeros((len(uniq_uv), 3), dtype=np.float64)
+    sums_th = np.zeros(len(uniq_uv), dtype=np.float64)
+    cnts = np.zeros(len(uniq_uv), dtype=np.float64)
+    np.add.at(sums_xyz, inv, pts_3d)
+    np.add.at(sums_th, inv, theta_vals)
+    np.add.at(cnts, inv, 1.0)
+    verts_xyz = sums_xyz / cnts[:, None]
+    verts_th = sums_th / cnts
+
+    # Normalized 2D Delaunay prevents aspect-ratio distortion between X/D and Y/D
+    span = np.maximum(uniq_uv.max(axis=0) - uniq_uv.min(axis=0), 1e-6)
+    uv_norm = (uniq_uv - uniq_uv.min(axis=0)) / span
+    tri = Delaunay(uv_norm)
+    simps = tri.simplices
+
+    # Compute physical 2D edge lengths & prune long gap-bridging hull triangles
+    a = uniq_uv[simps[:, 0]]
+    b = uniq_uv[simps[:, 1]]
+    c = uniq_uv[simps[:, 2]]
+    l0 = np.linalg.norm(b - a, axis=1)
+    l1 = np.linalg.norm(c - b, axis=1)
+    l2 = np.linalg.norm(a - c, axis=1)
+    max_l = np.maximum(np.maximum(l0, l1), l2)
+    med_edge = float(np.median(np.concatenate([l0, l1, l2])))
+    keep = max_l <= max(med_edge * max_edge_ratio, 0.75)
+    kept_tris = simps[keep]
+
+    return {
+        "name": name,
+        "kind": kind,
+        "plane_value_D": round(float(plane_coord_value), 3),
+        "vertex_count": int(len(verts_xyz)),
+        "triangle_count": int(len(kept_tris)),
+        "interpolation_method": "2D Delaunay piecewise-linear inside measured plane (NO extrapolation)",
+        "positions": [round(float(v), 4) for v in verts_xyz.ravel()],
+        "theta": [round(float(v), 5) for v in verts_th],
+        "indices": [int(i) for i in kept_tris.ravel()],
+    }
+
+
+def _load_ir_wall_grid(project_root: Path, br: str) -> dict[str, Any] | None:
+    """Load real downsampled IR_data.zip wall film-cooling effectiveness eta_IR grid."""
+    global _CACHED_IR_GRIDS, _CACHED_IR_ZIP_MTIME
+    import numpy as np
+
+    zip_path = (project_root / "IR_data.zip").resolve()
+    root_resolved = project_root.resolve()
+    if root_resolved not in zip_path.parents or not zip_path.is_file():
+        return None
+
+    mtime = zip_path.stat().st_mtime
+    if _CACHED_IR_ZIP_MTIME != mtime:
+        _CACHED_IR_GRIDS = {}
+        _CACHED_IR_ZIP_MTIME = mtime
+    if br in _CACHED_IR_GRIDS:
+        return _CACHED_IR_GRIDS[br]
+
+    member = (
+        "IR 3hole BR=1 - Fig 10a left - website.dat"
+        if br == "1"
+        else "IR 3hole BR=2 - Fig 10a right - website.dat"
+    )
+    if str(root_resolved) not in sys.path:
+        sys.path.insert(0, str(root_resolved))
+    from src.data.nasa_sensor_adapter import parse_tecplot_anemometry_dat
+
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        if member not in zf.namelist():
+            return None
+        _, df = parse_tecplot_anemometry_dat(zf.read(member))
+
+    nx, nz = 36, 54
+    x = df["x/D"].to_numpy(dtype=np.float64)
+    z = df["y/D"].to_numpy(dtype=np.float64)  # right-handed spanwise Z_piv = +y_IR
+    eta = df["eta_IR"].to_numpy(dtype=np.float64)
+
+    x_edges = np.linspace(float(x.min()), float(x.max()), nx + 1)
+    z_edges = np.linspace(float(z.min()), float(z.max()), nz + 1)
+    x_mid = 0.5 * (x_edges[:-1] + x_edges[1:])
+    z_mid = 0.5 * (z_edges[:-1] + z_edges[1:])
+
+    ix = np.clip(np.searchsorted(x_edges, x, side="right") - 1, 0, nx - 1)
+    iz = np.clip(np.searchsorted(z_edges, z, side="right") - 1, 0, nz - 1)
+    sums = np.zeros((nx, nz), dtype=np.float64)
+    cnts = np.zeros((nx, nz), dtype=np.float64)
+    np.add.at(sums, (ix, iz), eta)
+    np.add.at(cnts, (ix, iz), 1.0)
+    grid = np.where(cnts > 0, sums / np.maximum(cnts, 1.0), np.nan)
+
+    valid_vals = grid[np.isfinite(grid)]
+    res = {
+        "source": f"IR_data.zip :: {member}",
+        "provenance": "real_sensor_ir_surface",
+        "variable": "eta_IR (adiabatic film-cooling effectiveness)",
+        "nx": nx,
+        "nz": nz,
+        "x_range_D": [round(float(x_mid[0]), 4), round(float(x_mid[-1]), 4)],
+        "z_range_D": [round(float(z_mid[0]), 4), round(float(z_mid[-1]), 4)],
+        "eta_range": [round(float(valid_vals.min()), 4), round(float(valid_vals.max()), 4)],
+        "eta_p99": round(float(np.percentile(valid_vals, 99)), 4),
+        "values": [None if not np.isfinite(v) else round(float(v), 5) for v in grid.ravel()],
+    }
+    _CACHED_IR_GRIDS[br] = res
+    return res
+
+
+def load_stage3_sensor_slices(project_root: Path, br: str = "1") -> dict[str, Any]:
+    """Return non-extrapolating 2D planar theta slices, IR wall footprint & rig metadata."""
+    global _CACHED_POINTS_DF, _CACHED_POINTS_ZIP_MTIME
+    import numpy as np
+
+    if br not in ("1", "2"):
+        raise ValueError("Parameter 'br' must be '1' or '2' (do not blend regimes into one slice).")
+
+    zip_path = (project_root / "Anemometry_data.zip").resolve()
+    root_resolved = project_root.resolve()
+    if root_resolved not in zip_path.parents or not zip_path.is_file():
+        raise FileNotFoundError("Real NASA Anemometry_data.zip archive is unavailable on this server.")
+
+    mtime = zip_path.stat().st_mtime
+    if _CACHED_POINTS_DF is None or _CACHED_POINTS_ZIP_MTIME != mtime:
+        if str(root_resolved) not in sys.path:
+            sys.path.insert(0, str(root_resolved))
+        from src.data.nasa_sensor_adapter import ingest_nasa_anemometry_zip
+
+        df_all, _ = ingest_nasa_anemometry_zip(zip_path)
+        _CACHED_POINTS_DF = df_all
+        _CACHED_POINTS_ZIP_MTIME = mtime
+
+    br_f = float(br)
+    df_br = _CACHED_POINTS_DF[_CACHED_POINTS_DF["BR"] == br_f]
+
+    slices: list[dict[str, Any]] = []
+
+    # 1. Centerline streamwise plane (Z/D = 0.0)
+    cl = df_br[df_br["source_kind"] == "centerline"]
+    if len(cl) >= 3:
+        slices.append(
+            _build_2d_triangulated_slice(
+                name=f"BR={br} Centerline (Z/D = 0)",
+                kind="centerline",
+                plane_coord_value=0.0,
+                pts_3d=cl[["X_piv", "Y_piv", "Z_piv"]].to_numpy(dtype=np.float64),
+                uv_2d=cl[["X_piv", "Y_piv"]].to_numpy(dtype=np.float64),
+                theta_vals=cl["theta"].to_numpy(dtype=np.float64),
+                max_edge_ratio=3.5,
+            )
+        )
+
+    # 2. Five discrete cross-sectional planes (X/D = 2.0, 3.0, 4.0, 6.0, 10.0)
+    xp = df_br[df_br["source_kind"] == "xplanes"]
+    for x_plane in sorted(xp["X_piv"].round(1).unique().tolist()):
+        sub = xp[xp["X_piv"].round(1) == x_plane]
+        if len(sub) >= 3:
+            slices.append(
+                _build_2d_triangulated_slice(
+                    name=f"BR={br} Cross-Plane (X/D = {x_plane:.1f})",
+                    kind="xplane",
+                    plane_coord_value=float(x_plane),
+                    pts_3d=sub[["X_piv", "Y_piv", "Z_piv"]].to_numpy(dtype=np.float64),
+                    uv_2d=sub[["Z_piv", "Y_piv"]].to_numpy(dtype=np.float64),
+                    theta_vals=sub["theta"].to_numpy(dtype=np.float64),
+                    max_edge_ratio=3.2,
+                )
+            )
+
+    ir_grid = _load_ir_wall_grid(project_root, br)
+
+    return {
+        "br": int(br),
+        "provenance": "real_sensor_interpolated_within_measured_planes_only",
+        "extrapolation_warning": (
+            "Slices are piecewise-linear 2D Delaunay interpolations ONLY inside measured "
+            "planes (centerline Z/D=0 and X/D=2, 3, 4, 6, 10). No full 3D volumetric interpolation "
+            "is performed across the unmeasured gaps between planes."
+        ),
+        "rig_geometry_metadata": {
+            "verified_from_nasa_data": {
+                "hole_count": 3,
+                "hole_centers_Z_over_D": [-3.0, 0.0, 3.0],
+                "hole_pitch_over_D": 3.0,
+                "hole_pitch_source": "IR_data.zip spanwise eta_IR peaks at X/D in [1.8, 2.2]",
+                "x_injection_datum_over_D": 0.0,
+                "measured_jet_exit_angle_deg": {
+                    "BR=1": {"median": 18.8, "p90": 23.8},
+                    "BR=2": {"median": 23.5, "p90": 26.5},
+                },
+                "wire_offsets_D": {
+                    "BR=1_centerline": 0.1333,
+                    "BR=2_centerline": 0.1333,
+                    "BR=1_xplanes": 0.0500,
+                    "BR=2_xplanes": 0.1333,
+                },
+            },
+            "schematic_assumptions": {
+                "hole_diameter_D": 1.0,
+                "default_inclination_deg": 30.0,
+                "plate_thickness_D": 1.6,
+                "plate_X_range_D": [-3.0, 11.5],
+                "plate_Z_range_D": [-5.0, 5.0],
+                "plenum_depth_D": 1.8,
+                "note": (
+                    "Exact physical hole diameter D [m], plate thickness, L/D, plenum geometry, "
+                    "and geometric bore angle are NOT specified in the NASA website Readme files; "
+                    "these dimensions are configurable schematic representations in dimensionless D units."
+                ),
+            },
+        },
+        "slices": slices,
+        "ir_wall_footprint": ir_grid,
     }

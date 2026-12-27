@@ -77,6 +77,37 @@ def test_stage3_sensor_points_real_coordinates_and_filters():
     assert len(body["theta"]) == 1048
     assert all(b == 1 for b in body["BR"])
     assert all(k == "centerline" for k in body["source_kind"])
+    assert all(abs(w - 0.13333) < 0.002 for w in body["wire_offset_D"])
+    assert all("centerline BR=1" in f for f in body["source_file"])
+
+
+def test_stage3_sensor_slices_non_extrapolating_and_ir_footprint():
+    zip_path = main_mod.settings.project_root / "Anemometry_data.zip"
+    if not zip_path.is_file():
+        return
+    client = TestClient(main_mod.app)
+    assert client.get("/api/sensors/stage3/slices?br=all").status_code == 422
+
+    resp = client.get("/api/sensors/stage3/slices?br=1")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["br"] == 1
+    assert body["rig_geometry_metadata"]["verified_from_nasa_data"]["hole_centers_Z_over_D"] == [-3.0, 0.0, 3.0]
+    assert len(body["slices"]) == 6  # centerline + 5 xplanes (2, 3, 4, 6, 10)
+    assert body["slices"][0]["kind"] == "centerline"
+    xplanes = [s["plane_value_D"] for s in body["slices"] if s["kind"] == "xplane"]
+    assert xplanes == [2.0, 3.0, 4.0, 6.0, 10.0]
+    for sl in body["slices"]:
+        assert sl["vertex_count"] > 50
+        assert sl["triangle_count"] > 50
+        assert len(sl["positions"]) == sl["vertex_count"] * 3
+        assert len(sl["theta"]) == sl["vertex_count"]
+
+    if (main_mod.settings.project_root / "IR_data.zip").is_file():
+        ir = body["ir_wall_footprint"]
+        assert ir is not None
+        assert ir["provenance"] == "real_sensor_ir_surface"
+        assert len(ir["values"]) == ir["nx"] * ir["nz"]
 
 
 def test_stage3_sensor_points_validation_and_missing_archive(tmp_path: Path, monkeypatch):

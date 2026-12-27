@@ -430,7 +430,62 @@ export interface Stage3SensorPointsResponse {
   BR: number[];
   theta: number[];
   source_kind: string[];
+  source_file: string[];
+  wire_offset_D: number[];
   is_theta_outlier: boolean[];
+}
+
+export interface Stage3SensorSlice {
+  name: string;
+  kind: "centerline" | "xplane";
+  plane_value_D: number;
+  vertex_count: number;
+  triangle_count: number;
+  interpolation_method: string;
+  positions: number[];
+  theta: number[];
+  indices: number[];
+}
+
+export interface Stage3IRWallFootprint {
+  source: string;
+  provenance: string;
+  variable: string;
+  nx: number;
+  nz: number;
+  x_range_D: [number, number];
+  z_range_D: [number, number];
+  eta_range: [number, number];
+  eta_p99: number;
+  values: (number | null)[];
+}
+
+export interface Stage3SensorSlicesResponse {
+  br: number;
+  provenance: string;
+  extrapolation_warning: string;
+  rig_geometry_metadata: {
+    verified_from_nasa_data: {
+      hole_count: number;
+      hole_centers_Z_over_D: number[];
+      hole_pitch_over_D: number;
+      hole_pitch_source: string;
+      x_injection_datum_over_D: number;
+      measured_jet_exit_angle_deg: Record<string, { median: number; p90: number }>;
+      wire_offsets_D: Record<string, number>;
+    };
+    schematic_assumptions: {
+      hole_diameter_D: number;
+      default_inclination_deg: number;
+      plate_thickness_D: number;
+      plate_X_range_D: [number, number];
+      plate_Z_range_D: [number, number];
+      plenum_depth_D: number;
+      note: string;
+    };
+  };
+  slices: Stage3SensorSlice[];
+  ir_wall_footprint: Stage3IRWallFootprint | null;
 }
 
 export type ViewerWorkspaceMode = "turbine" | "sensor_rig";

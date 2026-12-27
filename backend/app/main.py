@@ -16,6 +16,7 @@ from app.services.pinn_thermal_service import PinnThermalService
 from app.services.sensor_report import (
     load_stage3_sensor_points,
     load_stage3_sensor_report,
+    load_stage3_sensor_slices,
 )
 
 settings = Settings.from_env()
@@ -230,6 +231,17 @@ def get_stage3_sensor_points(
             source_kind=source_kind,
             max_points=max_points,
         )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/sensors/stage3/slices")
+def get_stage3_sensor_slices(br: str = "1") -> dict:
+    """Read-only non-extrapolating 2D planar theta slices & real IR wall footprint."""
+    try:
+        return load_stage3_sensor_slices(project_root=settings.project_root, br=br)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:

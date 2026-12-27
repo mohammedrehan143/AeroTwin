@@ -16,6 +16,7 @@ import type {
   SinglePredictResponse,
   Stage3SensorPointsResponse,
   Stage3SensorReportResponse,
+  Stage3SensorSlicesResponse,
 } from "../types/aerotwin";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
@@ -58,4 +59,6 @@ export const api = {
     requestJson<Stage3SensorPointsResponse>(
       `/api/sensors/stage3/points?br=${br}&source_kind=${sourceKind}&max_points=${maxPoints}`
     ),
+  stage3SensorSlices: (br: "1" | "2") =>
+    requestJson<Stage3SensorSlicesResponse>(`/api/sensors/stage3/slices?br=${br}`),
 };

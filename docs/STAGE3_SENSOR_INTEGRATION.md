@@ -46,7 +46,30 @@
 
 ---
 
-## 4. Preserved Stage 2 Checkpoints (SHA-256 Verified Unchanged)
+## 4. Physical 3D Film-Cooling Rig Visualization (Stage 3 Dashboard)
+
+The **Flat-Plate Sensor Rig (Stage 3)** workspace ([FlatPlateSensorScene.tsx](file:///D:/agy/AeroTwin/frontend/src/visualizations/FlatPlateSensorScene.tsx)) renders the real NASA `Anemometry_data.zip` observations aligned directly to a physical 3-hole flat-plate test rig, kept strictly separate from the rotating **EEE-HPT** turbine geometry:
+
+- **Verified from real NASA data:**
+  - Three cooling holes at `Z/D = -3.0, 0.0, +3.0` (`P/D = 3.0 D`), measured directly from spanwise `eta_IR` peaks in `IR_data.zip` at `X/D ∈ [1.8, 2.2]`.
+  - Injection datum `X/D = 0.0`, aerodynamic test surface datum `Y/D = 0.0`.
+  - Right-handed transform `(X_PIV, Y_PIV, Z_PIV)_thermal = (x, z_temp, +y)_Anem` with per-file wire offsets (`+0.1333 D` for `BR=1/2` centerline & `BR=2` xplanes; `+0.0500 D` for `BR=1` xplanes).
+  - Measured jet exit angle `arctan2(w_wallnorm, u_stream)` near the center hole: `BR=1` median `18.8°` (P90 `23.8°`), `BR=2` median `23.5°` (P90 `26.5°`).
+- **Configurable schematic assumptions (NOT published in NASA website Readme files):**
+  - Default geometric bore inclination: **`30°`** (adjustable `20°–45°` in the HUD; bores clipped flush at `Y/D = 0.0`).
+  - Plate thickness **`1.6 D`**, plate extent **`X/D ∈ [-3.6, 11.4]`, `Z/D ∈ [-5.0, +5.0]`**, and upstream heated coolant supply plenum box (`T_pl/T_∞ ≈ 1.15`, derived from `1/rho` vs `theta`).
+- **Thermal field visualization method & limitations:**
+  - **Solid glowing dots:** exact real NASA Anemometry observations (never replaced by synthetic points).
+  - **Translucent 2D planar slices** (`GET /api/sensors/stage3/slices?br=1|2`): **2D Delaunay piecewise-linear interpolation strictly within measured planes** (`Z/D = 0` centerline and `X/D = 2, 3, 4, 6, 10` cross-planes), pruning long gap-bridging hull triangles — **zero 3D volumetric extrapolation across unmeasured gaps** and regimes (`BR=1` vs `BR=2`) are never blended.
+  - **Optional wall footprint:** downsampled real `IR_data.zip` adiabatic film-cooling effectiveness `eta_IR` on `Y/D = 0`, `X/D ∈ [1.76, 8.15]`, `Z/D ∈ [-4.49, +4.48]`.
+- **Verified WebGL screenshots:**
+  - [stage3_film_cooling_rig_br1.png](file:///D:/agy/AeroTwin/docs/images/stage3_film_cooling_rig_br1.png)
+  - [stage3_film_cooling_rig_br2_xplanes.png](file:///D:/agy/AeroTwin/docs/images/stage3_film_cooling_rig_br2_xplanes.png)
+  - [turbine_eee_hpt_inspection.png](file:///D:/agy/AeroTwin/docs/images/turbine_eee_hpt_inspection.png)
+
+---
+
+## 5. Preserved Stage 2 Checkpoints (SHA-256 Verified Unchanged)
 
 All 6 Stage 2 checkpoints are untouched and recorded in [stage3_sensor_audit_report.json](file:///D:/agy/AeroTwin/results/stage3_sensors/stage3_sensor_audit_report.json):
 - `piv_3d_br1_fourier_pinn_v2.pt` — `29a868d5898ecc4a`
