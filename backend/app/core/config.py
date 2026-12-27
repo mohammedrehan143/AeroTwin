@@ -14,6 +14,7 @@ class Settings:
     checkpoint_dir: Path
     data_archive_path: Path
     processed_csv_path: Path
+    assembly_cache_path: Path
     cors_origins: tuple[str, ...]
 
     @classmethod
@@ -34,6 +35,12 @@ class Settings:
                 str(root / "data" / "processed" / "eee_hpt_airfoil_surface_clean.csv"),
             )
         )
+        assembly_cache = Path(
+            os.environ.get(
+                "AEROTWIN_ASSEMBLY_CACHE",
+                str(root / "data" / "processed" / "turbine_assembly_cache.json"),
+            )
+        )
         raw_origins = os.environ.get(
             "AEROTWIN_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
         )
@@ -44,5 +51,6 @@ class Settings:
             checkpoint_dir=ckpt_dir,
             data_archive_path=data_archive,
             processed_csv_path=processed_csv,
+            assembly_cache_path=assembly_cache,
             cors_origins=origins,
         )

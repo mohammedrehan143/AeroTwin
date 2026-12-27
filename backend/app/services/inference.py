@@ -18,7 +18,7 @@ from app.services.cfd_loader import (
     build_buffered_axial_extrap_split,
     build_buffered_spatial_block_split,
     load_clean_surface_df,
-    load_full_turbine_assembly,
+    load_turbine_assembly_with_fallback,
 )
 
 FROZEN_SELECTION = {
@@ -67,6 +67,7 @@ class AeroTwinInferenceService:
         self.clean_df = None
         self.analytics_engine: ThermalAnalyticsEngine | None = None
         self.assembly_cache: dict[str, Any] | None = None
+        self.assembly_source: str | None = None
         self.history: list[dict[str, Any]] = []
         self.mlp_load_error: str | None = None
 
@@ -232,5 +233,9 @@ class AeroTwinInferenceService:
     def get_assembly(self) -> dict[str, Any]:
         """Return full 360-degree NASA EEE 2-Stage HPT assembly metadata & source blade meshes."""
         if self.assembly_cache is None:
-            self.assembly_cache = load_full_turbine_assembly(self.settings.data_archive_path)
+            payload = load_turbine_assembly_with_fallback(
+                self.settings.data_archive_path, self.settings.assembly_cache_path
+            )
+            self.assembly_source = payload.get("assembly_source")
+            self.assembly_cache = payload
         return self.assembly_cache

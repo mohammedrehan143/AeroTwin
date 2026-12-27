@@ -63,6 +63,11 @@ def health() -> dict:
     }
     return {
         "status": "ok",
+        "version": app.version,
+        "dataset_loaded": service.clean_df is not None and len(service.clean_df) > 0,
+        "assembly_cache_available": settings.assembly_cache_path.exists(),
+        "assembly_source": service.assembly_source,
+        "pinn_v2_available": bool(pinn_service.available),
         "registry_loaded_from_file": service.registry_from_file,
         "registry_path": str(settings.registry_path),
         "models_available": model_status,
@@ -104,7 +109,7 @@ class PinnThermalPredictRequest(BaseModel):
 def get_assembly() -> dict:
     try:
         return service.get_assembly()
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, RuntimeError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 

@@ -1,5 +1,6 @@
 """CFD surface dataset loader and Phase 7 spatial split builders matching the notebook."""
 
+import json
 import struct
 import zipfile
 from pathlib import Path
@@ -397,3 +398,73 @@ def load_full_turbine_assembly(data_archive: Path) -> dict:
         ),
         "rows": rows_out,
     }
+
+
+REQUIRED_ASSEMBLY_KEYS = {
+    "x_origin_mm",
+    "x_extent_mm",
+    "global_temp_range_K",
+    "hub_profile_mm",
+    "shroud_profile_mm",
+    "rows",
+}
+
+
+def _validate_assembly_payload(payload: object) -> dict:
+    """Strictly verify required keys and all four blade rows in an assembly payload."""
+    if not isinstance(payload, dict):
+        raise ValueError("Assembly payload must be a JSON object.")
+    missing = REQUIRED_ASSEMBLY_KEYS - set(payload.keys())
+    if missing:
+        raise ValueError(f"Assembly payload missing required keys: {sorted(missing)}")
+    rows = payload["rows"]
+    if not isinstance(rows, dict) or set(ROW_ORDER) - set(rows.keys()):
+        raise ValueError(f"Assembly payload missing blade rows; expected {ROW_ORDER}.")
+    for rname in ROW_ORDER:
+        rdata = rows[rname]
+        for k in ("blade_count", "rpm", "positions_mm", "indices", "temps_K"):
+            if k not in rdata:
+                raise ValueError(f"Assembly row '{rname}' missing key '{k}'.")
+        if len(rdata["positions_mm"]) == 0 or len(rdata["positions_mm"]) % 3 != 0:
+            raise ValueError(f"Assembly row '{rname}' has invalid positions_mm length.")
+        n_verts = len(rdata["positions_mm"]) // 3
+        if len(rdata["temps_K"]) != n_verts:
+            raise ValueError(f"Assembly row '{rname}' temps_K length mismatch.")
+    return payload
+
+
+def load_turbine_assembly_with_fallback(
+    data_archive: Path, cache_path: Optional[Path] = None
+) -> dict:
+    """
+    Load the turbine assembly preferring a valid EEE-HPT-2_Stage.zip archive,
+    and safely falling back to a validated LFS-free JSON cache when the ZIP
+    is missing, an LFS pointer, or otherwise unreadable.
+    """
+    zip_error: str | None = None
+    if data_archive.exists():
+        try:
+            payload = _validate_assembly_payload(load_full_turbine_assembly(data_archive))
+            payload["assembly_source"] = "zip_archive"
+            return payload
+        except (zipfile.BadZipFile, KeyError, ValueError, OSError) as exc:
+            zip_error = f"{type(exc).__name__}: {exc}"
+    else:
+        zip_error = f"Archive not found: {data_archive}"
+
+    if cache_path is not None and cache_path.exists():
+        try:
+            raw = json.loads(cache_path.read_text(encoding="utf-8"))
+            payload = _validate_assembly_payload(raw)
+            payload["assembly_source"] = "json_cache"
+            return payload
+        except (json.JSONDecodeError, ValueError, OSError) as exc:
+            raise RuntimeError(
+                f"Failed to load assembly from ZIP ({zip_error}) "
+                f"and cache {cache_path} is invalid ({type(exc).__name__}: {exc})."
+            ) from exc
+
+    raise FileNotFoundError(
+        f"Failed to load assembly from ZIP ({zip_error}) "
+        f"and no assembly cache found at {cache_path}."
+    )
