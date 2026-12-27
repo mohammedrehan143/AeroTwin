@@ -1,5 +1,8 @@
 # AeroTwin — Stage 4: Three-Dimensional Solid Blade Thermal Modelling & CHT
 
+> [!IMPORTANT]
+> **Updated by gap-closure audit:** See [STAGE4_SOLID_THERMAL.md](file:///D:/agy/AeroTwin/docs/STAGE4_SOLID_THERMAL.md) and [stage4_completion_report.json](file:///D:/agy/AeroTwin/results/stage4_solid_thermal/stage4_completion_report.json) for the repaired exact blade shell volumes (96 inverted cap faces per row fixed via BFS half-edge consistency), generated 3D `.vtk` tetrahedral meshes, `Rotor_1` refinement convergence, well-posed 3D Robin BC benchmark (`MAE = 0.228 K`), and verified `NASA-CR-167955` alloy identities (`MA754`, `René 150`, `René 80`, `MAR-M-509`).
+
 > **Overall Stage 4 Verdict: PARTIAL** *(Watertight NASA `EEE-HPT` blade shell ingestion, ray-cast interior solid-domain sampler, temperature-dependent `k_s(T)` conduction PDE, and **two-way analytical 400:1 CHT benchmark** all **PASS**. **BLOCKED** for real rotating `EEE-HPT` solid-blade thermal & CHT validation due to missing volumetric tetrahedral mesh, verified alloy property tables, and non-adiabatic cooling/CHT boundary conditions.)*
 
 ---

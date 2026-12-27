@@ -1,0 +1,582 @@
+{
+  "timestamp_utc": "2026-12-27T17:19:29.561105+00:00",
+  "stage": "Stage 4 \u2014 3D Solid Blade Thermal Modelling & CHT (Gap-Closure)",
+  "overall_verdict": "PARTIAL",
+  "preserved_stage2_checkpoints": {
+    "before": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e",
+      "thermal_lopo_X3_holdout.pt": "c6a1a698e6b89d57",
+      "thermal_lopo_X6_holdout.pt": "0733b4d8465a8394"
+    },
+    "after": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e",
+      "thermal_lopo_X3_holdout.pt": "c6a1a698e6b89d57",
+      "thermal_lopo_X6_holdout.pt": "0733b4d8465a8394"
+    },
+    "all_unchanged": true
+  },
+  "available_meshing_tools": {
+    "installed": [
+      "scipy.spatial.Delaunay",
+      "numpy",
+      "torch"
+    ],
+    "unavailable": [
+      "gmsh",
+      "meshio",
+      "trimesh",
+      "pyvista",
+      "tetgen",
+      "vtk"
+    ],
+    "install_cmd_for_cdt_meshing": "pip install gmsh meshio pyvista"
+  },
+  "blade_shell_winding_bug_fix": {
+    "issue_found": "96 hub/tip cap triangles per NASA blade shell had inverted winding, causing divergence-theorem signed volume to under-report real volume by ~66% (3x error).",
+    "fix_applied": "BFS half-edge consistent orientation in src/geometry/solid_blade_mesh.py (_orient_manifold_consistently).",
+    "verified_inconsistent_half_edges_after_fix": 0
+  },
+  "volumetric_tet_meshes": {
+    "Stator_1": {
+      "blade_row": "Stator_1",
+      "mesh_method": "shell_filtered_delaunay_tet_NOT_constrained_gmsh_tetgen",
+      "node_count": 1218,
+      "interior_node_count": 391,
+      "boundary_node_count": 827,
+      "orphan_nodes": 0,
+      "boundary_triangle_count": 1680,
+      "boundary_manifold_open_edges": 0,
+      "boundary_nonmanifold_edges": 11,
+      "boundary_closed_watertight": false,
+      "volume_m3": 2.1867052814208105e-05,
+      "volume_mm3": 21867.052814208106,
+      "bbox_min_m": [
+        6.305739,
+        -0.060833,
+        0.31494600000000006
+      ],
+      "bbox_max_m": [
+        6.34021,
+        0.001222,
+        0.368346
+      ],
+      "orig_surface_face_match_ratio": 0.5717,
+      "quality": {
+        "element_count": 5453,
+        "inverted_tets": 0,
+        "zero_or_near_zero_vol_tets": 0,
+        "min_vol_m3": 1.7388333324000985e-15,
+        "max_vol_m3": 6.118562873343018e-08,
+        "mean_edge_len_mm": 3.9538291008239264,
+        "p95_edge_len_mm": 8.282478852020967,
+        "mean_rms_edge_mm": 4.190822943849161,
+        "mean_ratio_quality_min": 0.0005592555132275718,
+        "mean_ratio_quality_p05": 0.0305877046290454,
+        "mean_ratio_quality_mean": 0.4690655243015437,
+        "edge_ratio_p95": 19.81330607975158,
+        "aspect_ratio_mean": 44.237795490374246,
+        "aspect_ratio_p95": 112.91120713275258,
+        "aspect_ratio_max": 16108.50459717133
+      },
+      "is_positive_closed_tet_complex": true,
+      "is_valid_volumetric_mesh": false,
+      "internal_cooling_channels": "absent_in_nasa_surface_cad",
+      "shell_comparison": {
+        "shell_volume_mm3": 21823.0,
+        "tet_volume_mm3": 21867.05,
+        "volume_error_pct": 0.202,
+        "bbox_max_diff_mm": 0.0,
+        "shell_inconsistent_half_edges": 0,
+        "shell_flipped_triangles_repaired": 96
+      },
+      "vtk_file": "results/stage4_solid_thermal/meshes/Stator_1_tet.vtk",
+      "vtk_size_kb": 179.0,
+      "vtk_roundtrip_vol_diff_m3": 4.138704624238182e-16,
+      "vtk_roundtrip_exact": true
+    },
+    "Rotor_1": {
+      "blade_row": "Rotor_1",
+      "mesh_method": "shell_filtered_delaunay_tet_NOT_constrained_gmsh_tetgen",
+      "node_count": 1218,
+      "interior_node_count": 379,
+      "boundary_node_count": 839,
+      "orphan_nodes": 0,
+      "boundary_triangle_count": 1736,
+      "boundary_manifold_open_edges": 0,
+      "boundary_nonmanifold_edges": 35,
+      "boundary_closed_watertight": false,
+      "volume_m3": 9.191066339427645e-06,
+      "volume_mm3": 9191.066339427645,
+      "bbox_min_m": [
+        6.350594,
+        -0.020329999999999997,
+        0.322868
+      ],
+      "bbox_max_m": [
+        6.379666,
+        0.010419000000000001,
+        0.36618900000000004
+      ],
+      "orig_surface_face_match_ratio": 0.3474,
+      "quality": {
+        "element_count": 5311,
+        "inverted_tets": 0,
+        "zero_or_near_zero_vol_tets": 0,
+        "min_vol_m3": 2.5806666678200677e-15,
+        "max_vol_m3": 1.768322108749625e-08,
+        "mean_edge_len_mm": 3.01485534554316,
+        "p95_edge_len_mm": 6.531248732057315,
+        "mean_rms_edge_mm": 3.211622558237755,
+        "mean_ratio_quality_min": 0.00037245893276039837,
+        "mean_ratio_quality_p05": 0.051231802133927695,
+        "mean_ratio_quality_mean": 0.4678733223691916,
+        "edge_ratio_p95": 13.326384376781778,
+        "aspect_ratio_mean": 23.297235352568414,
+        "aspect_ratio_p95": 33.80701657420979,
+        "aspect_ratio_max": 4756.246975729533
+      },
+      "is_positive_closed_tet_complex": true,
+      "is_valid_volumetric_mesh": false,
+      "internal_cooling_channels": "absent_in_nasa_surface_cad",
+      "shell_comparison": {
+        "shell_volume_mm3": 9161.08,
+        "tet_volume_mm3": 9191.07,
+        "volume_error_pct": 0.327,
+        "bbox_max_diff_mm": 0.0,
+        "shell_inconsistent_half_edges": 0,
+        "shell_flipped_triangles_repaired": 96
+      },
+      "vtk_file": "results/stage4_solid_thermal/meshes/Rotor_1_tet.vtk",
+      "vtk_size_kb": 175.6,
+      "vtk_roundtrip_vol_diff_m3": 3.811326390124395e-16,
+      "vtk_roundtrip_exact": true
+    },
+    "Stator_2": {
+      "blade_row": "Stator_2",
+      "mesh_method": "shell_filtered_delaunay_tet_NOT_constrained_gmsh_tetgen",
+      "node_count": 1214,
+      "interior_node_count": 377,
+      "boundary_node_count": 837,
+      "orphan_nodes": 0,
+      "boundary_triangle_count": 1842,
+      "boundary_manifold_open_edges": 0,
+      "boundary_nonmanifold_edges": 71,
+      "boundary_closed_watertight": false,
+      "volume_m3": 3.733643386503427e-05,
+      "volume_mm3": 37336.43386503427,
+      "bbox_min_m": [
+        6.401645,
+        -0.051123,
+        0.31137400000000004
+      ],
+      "bbox_max_m": [
+        6.4539420000000005,
+        0.006677,
+        0.38043
+      ],
+      "orig_surface_face_match_ratio": 0.4412,
+      "quality": {
+        "element_count": 5167,
+        "inverted_tets": 0,
+        "zero_or_near_zero_vol_tets": 0,
+        "min_vol_m3": 2.7131666647585633e-15,
+        "max_vol_m3": 1.246582076341126e-07,
+        "mean_edge_len_mm": 4.836809124146792,
+        "p95_edge_len_mm": 10.441244145559349,
+        "mean_rms_edge_mm": 5.168920845934547,
+        "mean_ratio_quality_min": 4.638935327874155e-05,
+        "mean_ratio_quality_p05": 0.04200228526272485,
+        "mean_ratio_quality_mean": 0.4688359735055004,
+        "edge_ratio_p95": 25.555688488024774,
+        "aspect_ratio_mean": 36.66108780841658,
+        "aspect_ratio_p95": 37.872040318069246,
+        "aspect_ratio_max": 57305.4424691228
+      },
+      "is_positive_closed_tet_complex": true,
+      "is_valid_volumetric_mesh": false,
+      "internal_cooling_channels": "absent_in_nasa_surface_cad",
+      "shell_comparison": {
+        "shell_volume_mm3": 36900.75,
+        "tet_volume_mm3": 37336.43,
+        "volume_error_pct": 1.181,
+        "bbox_max_diff_mm": 0.0,
+        "shell_inconsistent_half_edges": 0,
+        "shell_flipped_triangles_repaired": 96
+      },
+      "vtk_file": "results/stage4_solid_thermal/meshes/Stator_2_tet.vtk",
+      "vtk_size_kb": 172.7,
+      "vtk_roundtrip_vol_diff_m3": 3.143237623307038e-16,
+      "vtk_roundtrip_exact": true
+    },
+    "Rotor_2": {
+      "blade_row": "Rotor_2",
+      "mesh_method": "shell_filtered_delaunay_tet_NOT_constrained_gmsh_tetgen",
+      "node_count": 1217,
+      "interior_node_count": 365,
+      "boundary_node_count": 852,
+      "orphan_nodes": 0,
+      "boundary_triangle_count": 1776,
+      "boundary_manifold_open_edges": 0,
+      "boundary_nonmanifold_edges": 47,
+      "boundary_closed_watertight": false,
+      "volume_m3": 1.4563438863467053e-05,
+      "volume_mm3": 14563.438863467052,
+      "bbox_min_m": [
+        6.464041,
+        -0.019074999999999998,
+        0.31067300000000003
+      ],
+      "bbox_max_m": [
+        6.497562,
+        0.012241,
+        0.38120600000000004
+      ],
+      "orig_surface_face_match_ratio": 0.2978,
+      "quality": {
+        "element_count": 5381,
+        "inverted_tets": 0,
+        "zero_or_near_zero_vol_tets": 0,
+        "min_vol_m3": 3.3566666494273343e-16,
+        "max_vol_m3": 3.660856665920425e-08,
+        "mean_edge_len_mm": 3.6424454000984317,
+        "p95_edge_len_mm": 9.630741475592822,
+        "mean_rms_edge_mm": 3.890824990072106,
+        "mean_ratio_quality_min": 5.165783461170233e-05,
+        "mean_ratio_quality_p05": 0.05181372411754458,
+        "mean_ratio_quality_mean": 0.44465045275141285,
+        "edge_ratio_p95": 17.18244456002907,
+        "aspect_ratio_mean": 66.91869956575842,
+        "aspect_ratio_p95": 35.34284058705876,
+        "aspect_ratio_max": 206338.23438108637
+      },
+      "is_positive_closed_tet_complex": true,
+      "is_valid_volumetric_mesh": false,
+      "internal_cooling_channels": "absent_in_nasa_surface_cad",
+      "shell_comparison": {
+        "shell_volume_mm3": 14518.4,
+        "tet_volume_mm3": 14563.44,
+        "volume_error_pct": 0.31,
+        "bbox_max_diff_mm": 0.0,
+        "shell_inconsistent_half_edges": 0,
+        "shell_flipped_triangles_repaired": 96
+      },
+      "vtk_file": "results/stage4_solid_thermal/meshes/Rotor_2_tet.vtk",
+      "vtk_size_kb": 177.3,
+      "vtk_roundtrip_vol_diff_m3": 2.15555824329295e-15,
+      "vtk_roundtrip_exact": true
+    }
+  },
+  "rotor1_mesh_refinement_convergence": [
+    {
+      "n_interior_target": 100,
+      "node_count": 918,
+      "element_count": 3296,
+      "mean_edge_len_mm": 3.431,
+      "volume_error_pct": 0.485,
+      "mean_ratio_quality_mean": 0.4053,
+      "inverted_tets": 0,
+      "orig_surface_face_match_ratio": 0.3689
+    },
+    {
+      "n_interior_target": 300,
+      "node_count": 1118,
+      "element_count": 4635,
+      "mean_edge_len_mm": 3.136,
+      "volume_error_pct": 0.316,
+      "mean_ratio_quality_mean": 0.4531,
+      "inverted_tets": 0,
+      "orig_surface_face_match_ratio": 0.3585
+    },
+    {
+      "n_interior_target": 600,
+      "node_count": 1418,
+      "element_count": 6611,
+      "mean_edge_len_mm": 2.821,
+      "volume_error_pct": 0.309,
+      "mean_ratio_quality_mean": 0.4913,
+      "inverted_tets": 0,
+      "orig_surface_face_match_ratio": 0.3358
+    }
+  ],
+  "material_provenance": {
+    "verified_nasa_cr167955_alloys": {
+      "Stator_1": {
+        "component": "Stage 1 Nozzle Vanes (46 vanes)",
+        "airfoil_alloy": "MA754",
+        "band_alloy": "MAR-M-509",
+        "processing_form": "Extruded ODS (Ni-Cr-Y2O3) airfoil; cast band",
+        "isotropy": "orthotropic",
+        "source": "NASA-CR-167955 (June 1982), Table XVI p.102, Sec. 5.2.2.3 p.171, Fig.101 p.174",
+        "full_temp_property_table_in_nasa_archive": false,
+        "provenance": "verified_nasa_cr167955_alloy_identity_only"
+      },
+      "Rotor_1": {
+        "component": "Stage 1 Rotor Blades (76 blades)",
+        "airfoil_alloy": "Rene 150",
+        "band_alloy": null,
+        "processing_form": "Cast, Directionally Solidified (C, DS)",
+        "isotropy": "transversely_isotropic_ds",
+        "source": "NASA-CR-167955 (June 1982), Table XVI p.102, Sec. 5.1.2 p.103, Fig.81 p.146",
+        "full_temp_property_table_in_nasa_archive": false,
+        "provenance": "verified_nasa_cr167955_alloy_identity_only"
+      },
+      "Stator_2": {
+        "component": "Stage 2 Nozzle Vanes (48 vanes)",
+        "airfoil_alloy": "Rene 150",
+        "band_alloy": "Rene 80",
+        "processing_form": "Cast DS airfoils brazed to Rene 80 bands",
+        "isotropy": "transversely_isotropic_ds",
+        "source": "NASA-CR-167955 (June 1982), Fig.102 p.175",
+        "full_temp_property_table_in_nasa_archive": false,
+        "provenance": "verified_nasa_cr167955_alloy_identity_only"
+      },
+      "Rotor_2": {
+        "component": "Stage 2 Rotor Blades (70 blades)",
+        "airfoil_alloy": "Rene 150",
+        "band_alloy": null,
+        "processing_form": "Cast, Directionally Solidified (C, DS)",
+        "isotropy": "transversely_isotropic_ds",
+        "source": "NASA-CR-167955 (June 1982), Table XVI p.102, Sec. 5.2.1.10 p.147",
+        "full_temp_property_table_in_nasa_archive": false,
+        "provenance": "verified_nasa_cr167955_alloy_identity_only"
+      },
+      "Stage_1_Shroud_TBC": {
+        "component": "Stage 1 Shroud Thermal Barrier Coating",
+        "airfoil_alloy": "Zirconia/Y2O3 on Rene 77 backing",
+        "band_alloy": null,
+        "processing_form": "Plasma-sprayed ceramic (1.02 mm thickness)",
+        "isotropy": "layered_tbc",
+        "verified_k_W_mK": 1.04,
+        "source": "NASA-CR-167955 (June 1982), Sec. 3.2.3 p.58",
+        "full_temp_property_table_in_nasa_archive": false,
+        "provenance": "verified_nasa_cr167955_single_point_k"
+      }
+    },
+    "illustrative_benchmark_model": {
+      "name": "Illustrative_Ni_Superalloy_Benchmark_NOT_NASA_Data",
+      "provenance": "illustrative_benchmark_assumption_NOT_nasa_alloy_table",
+      "temp_range_K": [
+        300.0,
+        1500.0
+      ]
+    }
+  },
+  "boundary_conditions": {
+    "ads_cfd_simulation_bcs": {
+      "source": "EEE-HPT-2_Stage.zip: ads_results/blade0.agf .. blade3.agf",
+      "provenance": "verified_cfd_simulation_setup",
+      "PTIN_Pa": 1257514.0,
+      "TTIN_K": 1587.0,
+      "PSOT_Pa": 230300.0,
+      "gamma": 1.3,
+      "molwt_g_mol": 28.96,
+      "wall_bc": "TWAL = 0.0 (adiabatic wall; zero surface heat flux)",
+      "rpm_by_row": {
+        "Stator_1": 0.0,
+        "Rotor_1": 12400.0,
+        "Stator_2": 0.0,
+        "Rotor_2": 12400.0
+      },
+      "blade_count_by_row": {
+        "Stator_1": 46,
+        "Rotor_1": 76,
+        "Stator_2": 48,
+        "Rotor_2": 70
+      }
+    },
+    "nasa_cr167955_takeoff_design_bcs": {
+      "source": "NASA-CR-167955 (June 1982), Table VIII p.36 & Sec. 3.2.2 p.54",
+      "provenance": "verified_nasa_cr167955_design_point",
+      "hot_day_max_Tcoolant_50C": {
+        "Pg_MPa": 2.66,
+        "Pg_Pa": 2660000.0,
+        "T_coolant_C": 597.0,
+        "T_coolant_K": 870.15,
+        "T41_cycle_K": 1616.15,
+        "T41_design_K": 1694.15,
+        "T40_max_peak_K": 2012.15,
+        "rotor_speed_rpm": 13287.0,
+        "W_cooling_plus_leakage_pct_W25": 18.87
+      },
+      "max_Pgas_30C": {
+        "Pg_MPa": 3.08,
+        "Pg_Pa": 3080000.0,
+        "T_coolant_C": 583.0,
+        "T_coolant_K": 856.15,
+        "T41_design_K": 1694.15,
+        "T40_max_peak_K": 2020.15,
+        "rotor_speed_rpm": 13179.0
+      },
+      "stage1_blade_takeoff_targets": {
+        "coating_LE_max_K": 1357.15,
+        "coating_TE_max_K": 1345.15,
+        "pitchline_bulk_K": 1226.15,
+        "cooling_flow_pct_W25": 3.3,
+        "dovetail_cooling_pressure_ratio": 1.35
+      }
+    },
+    "unavailable_for_spatial_3d_cht": [
+      "Spatial external heat-transfer coefficient h_conv(x, y, z) [W/(m^2*K)]",
+      "Internal cooling-channel CAD geometry and wall coordinates",
+      "Film-cooling hole locations, diameters, angles, and blowing ratios on actual blade CAD",
+      "Spatially resolved internal coolant temperature and pressure fields",
+      "Non-adiabatic CFD or experimental blade-metal surface temperature fields",
+      "Full temperature-dependent k(T), rho(T), cp(T), E(T), nu(T), alpha(T) tables for MA754 and Rene 150"
+    ]
+  },
+  "analytical_benchmarks": {
+    "variable_k_nonlinear_conduction": {
+      "provenance": "exact_nonlinear_k_of_T_analytical_solution",
+      "k_0_W_mK": 20.0,
+      "k_slope_per_K": 0.0005,
+      "max_abs_dimensionless_residual": 5.8207660913467405e-18,
+      "mean_abs_dimensionless_residual": 1.6143530956469476e-18
+    },
+    "convective_robin_bc_pinn": {
+      "provenance": "analytical_robin_bc_benchmark_NOT_NASA_data",
+      "L_m": 0.02,
+      "k_s_W_mK": 21.0,
+      "h_conv_W_m2K": 1500.0,
+      "T_cold_K": 900.0,
+      "T_gas_K": 1500.0,
+      "exact_heat_flux_W_m2": 370588.23529411765,
+      "exact_T_surface_K": 1252.941162109375,
+      "pred_T_surface_K": 1252.9605712890625,
+      "mae_K": 0.22782430052757263,
+      "rmse_K": 0.31830427050590515,
+      "elapsed_s": 24.38
+    },
+    "two_way_cht_400_to_1_composite_slab": {
+      "provenance": "analytical_composite_slab_benchmark_NOT_NASA_solid_data",
+      "k_f_W_mK": 0.05,
+      "k_s_W_mK": 20.0,
+      "conductivity_ratio": 400.0,
+      "metrics": {
+        "exact_heat_flux_W_m2": 2493.7655860349128,
+        "exact_interface_temp_K": 1001.2468827930174,
+        "pred_interface_temp_fluid_K": 1000.817138671875,
+        "pred_interface_temp_solid_K": 1001.4454956054688,
+        "interface_temp_jump_K": 0.62835693359375,
+        "fluid_mae_K": 1.02685549223341,
+        "solid_mae_K": 0.10322426442961159,
+        "elapsed_s": 39.91
+      },
+      "history": [
+        {
+          "epoch": 0,
+          "total": 9.368369102478027,
+          "if_temp_mse": 0.2771436274051666,
+          "if_flux_mse": 0.01508503407239914,
+          "pde_f": 0.0029325850773602724,
+          "pde_s": 6.455421157625096e-07
+        },
+        {
+          "epoch": 200,
+          "total": 0.0131303109228611,
+          "if_temp_mse": 0.00029195647221058607,
+          "if_flux_mse": 0.001236724783666432,
+          "pde_f": 0.000656510004773736,
+          "pde_s": 4.327974238549359e-06
+        },
+        {
+          "epoch": 400,
+          "total": 0.0005559754790738225,
+          "if_temp_mse": 1.0489882242836757e-06,
+          "if_flux_mse": 2.3438451535184868e-06,
+          "pde_f": 0.00048285070806741714,
+          "pde_s": 4.064966560690664e-06
+        },
+        {
+          "epoch": 600,
+          "total": 0.0003292784676887095,
+          "if_temp_mse": 7.575957283734169e-07,
+          "if_flux_mse": 2.682041213120101e-06,
+          "pde_f": 0.0002862455148715526,
+          "pde_s": 3.2250575259240577e-06
+        },
+        {
+          "epoch": 799,
+          "total": 0.0003133394639007747,
+          "if_temp_mse": 4.565243045817624e-07,
+          "if_flux_mse": 1.0933000567092677e-06,
+          "pde_f": 0.00028531195130199194,
+          "pde_s": 3.640476052169106e-06
+        }
+      ]
+    }
+  },
+  "rotor1_tet_pinn_illustrative_check": {
+    "provenance": "illustrative_benchmark_BC_on_real_Rotor_1_tet_mesh_NOT_validated_blade_temp",
+    "interior_nodes_evaluated": 379,
+    "boundary_nodes_constrained": 839,
+    "illustrative_root_temp_K": 870.15,
+    "gas_mean_temp_K": 1437.07,
+    "pred_interior_min_K": 1055.15,
+    "pred_interior_max_K": 1490.07,
+    "pred_interior_mean_K": 1433.36,
+    "boundary_mae_K": 64.16,
+    "all_finite": true,
+    "loss_history": [
+      {
+        "epoch": 0,
+        "total": 5.979072093963623,
+        "pde_mse": 0.025292957201600075,
+        "bc_mse": 0.5953779220581055
+      },
+      {
+        "epoch": 124,
+        "total": 1.731889009475708,
+        "pde_mse": 0.037987906485795975,
+        "bc_mse": 0.16939011216163635
+      },
+      {
+        "epoch": 249,
+        "total": 1.309390664100647,
+        "pde_mse": 0.04993392899632454,
+        "bc_mse": 0.12594567239284515
+      }
+    ]
+  },
+  "classification": {
+    "implemented_and_tested": [
+      "BFS half-edge winding repair fixing 96 inverted cap faces per blade row (0 inconsistent half-edges)",
+      "Positive-Jacobian 3D tetrahedral volume mesh generator, validator, and legacy ASCII VTK I/O for all 4 rows",
+      "Authoritative NASA CR-167955 alloy provenance registry & verified operating/cooling BCs",
+      "Differentiable piecewise-linear TabulatedMaterialModel (NumPy & PyTorch) with strict provenance gates",
+      "3D SolidBladeThermalPINN, variable k_s(T) conduction PDE, convective Robin BC, and two-way CHT interface loss"
+    ],
+    "validated_analytical_or_numerical": [
+      "Nonlinear variable-k(T) conduction exact solution",
+      "Steady 1D solid conduction with convective Robin BC PINN benchmark",
+      "Two-way 400:1 stiff composite-slab CHT interface continuity benchmark",
+      "Volumetric tet mesh connectivity, volume accuracy, and refinement convergence on Rotor_1"
+    ],
+    "validated_real_nasa_data": [
+      "Watertight 2-manifold geometry & exact enclosed volumes for NASA EEE-HPT Stator_1, Rotor_1, Stator_2, Rotor_2 shells",
+      "Alloy identities & single-point zirconia TBC k=1.04 W/(m*C) from NASA-CR-167955 (June 1982)",
+      "Real ADS CFD operating BCs (12,400 RPM, PTIN=1.258 MPa, TTIN=1,587 K, adiabatic TWAL=0) and CR-167955 takeoff design BCs"
+    ],
+    "blocked_external_data": [
+      "Constrained boundary-layer / cooling-channel tetrahedral mesh (requires Gmsh/TetGen CDT + internal cooling CAD)",
+      "Full temperature-dependent k(T), rho(T), cp(T), E(T), nu(T), alpha(T) tables for MA754 (orthotropic) and Rene 150 (DS)",
+      "Spatially resolved h_conv(x,y,z), internal coolant T/P, and film-hole geometry on the actual EEE-HPT blade CAD",
+      "Experimental non-adiabatic blade metal temperatures or independent 3D CHT/FEA reference solution"
+    ]
+  },
+  "artifacts": {
+    "report_json": "results/stage4_solid_thermal/stage4_completion_report.json",
+    "validation_plot": "results/stage4_solid_thermal/plots/stage4_mesh_and_cht_validation.png",
+    "mesh_vtk_files": [
+      "results/stage4_solid_thermal/meshes/Stator_1_tet.vtk",
+      "results/stage4_solid_thermal/meshes/Rotor_1_tet.vtk",
+      "results/stage4_solid_thermal/meshes/Stator_2_tet.vtk",
+      "results/stage4_solid_thermal/meshes/Rotor_2_tet.vtk"
+    ]
+  }
+}

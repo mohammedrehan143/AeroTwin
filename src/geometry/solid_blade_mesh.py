@@ -12,6 +12,7 @@ They do NOT carry real internal solid temperature measurements or alloy labels.
 from __future__ import annotations
 
 import json
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,6 +34,8 @@ class BladeSurfaceMesh:
     boundary_edges: int
     nonmanifold_edges: int
     is_watertight: bool
+    inconsistent_half_edges: int = 0
+    flipped_triangles_repaired: int = 0
 
 
 def _edge_manifold_counts(triangles: np.ndarray) -> tuple[int, int]:
@@ -44,6 +47,52 @@ def _edge_manifold_counts(triangles: np.ndarray) -> tuple[int, int]:
     boundary = sum(1 for k in counts.values() if k == 1)
     nonmanifold = sum(1 for k in counts.values() if k > 2)
     return boundary, nonmanifold
+
+
+def _orient_manifold_consistently(
+    triangles: np.ndarray, verts_mm: np.ndarray
+) -> tuple[np.ndarray, int, int]:
+    """BFS-orient adjacent triangles so shared edges have opposite half-edge directions.
+
+    Fixes mixed winding on closed 2-manifold blade caps (e.g., 96 cap faces per
+    NASA EEE-HPT blade shell) so divergence-theorem signed volume is exact.
+    """
+    tris = triangles.copy()
+    edge_to_faces: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+    for fi, (a, b, c) in enumerate(tris):
+        for u, v in ((int(a), int(b)), (int(b), int(c)), (int(c), int(a))):
+            key = (u, v) if u < v else (v, u)
+            edge_to_faces.setdefault(key, []).append((fi, u, v))
+
+    visited = np.zeros(len(tris), dtype=bool)
+    flipped = 0
+    for start in range(len(tris)):
+        if visited[start]:
+            continue
+        visited[start] = True
+        q: deque[int] = deque([start])
+        while q:
+            fi = q.popleft()
+            a, b, c = int(tris[fi, 0]), int(tris[fi, 1]), int(tris[fi, 2])
+            for u, v in ((a, b), (b, c), (c, a)):
+                key = (u, v) if u < v else (v, u)
+                for fj, nu, nv in edge_to_faces[key]:
+                    if fj == fi or visited[fj]:
+                        continue
+                    if (nu, nv) == (u, v):
+                        tris[fj] = tris[fj, [0, 2, 1]]
+                        flipped += 1
+                    visited[fj] = True
+                    q.append(fj)
+
+    dir_edges: dict[tuple[int, int], int] = {}
+    for a, b, c in tris:
+        for u, v in ((int(a), int(b)), (int(b), int(c)), (int(c), int(a))):
+            dir_edges[(u, v)] = dir_edges.get((u, v), 0) + 1
+    inconsistent = sum(
+        1 for (u, v), cnt in dir_edges.items() if cnt != 1 or dir_edges.get((v, u), 0) != 1
+    )
+    return tris, flipped, inconsistent
 
 
 def load_blade_solid_shell(cache_json: Path, blade_row: str) -> BladeSurfaceMesh:
@@ -64,6 +113,12 @@ def load_blade_solid_shell(cache_json: Path, blade_row: str) -> BladeSurfaceMesh
     assert tris.min() >= 0 and tris.max() < len(pos_rel_mm), f"{blade_row}: invalid triangle index"
     assert len(temps) == len(pos_rel_mm), f"{blade_row}: temp/vertex count mismatch"
 
+    b_edges, nm_edges = _edge_manifold_counts(tris)
+    flipped_repaired = 0
+    inconsistent_he = 0
+    if b_edges == 0 and nm_edges == 0:
+        tris, flipped_repaired, inconsistent_he = _orient_manifold_consistently(tris, pos_rel_mm)
+
     # Compute exact signed volume in mm^3 relative to blade centroid
     c_rel = pos_rel_mm.mean(axis=0)
     p = pos_rel_mm - c_rel
@@ -73,13 +128,13 @@ def load_blade_solid_shell(cache_json: Path, blade_row: str) -> BladeSurfaceMesh
         tris = tris[:, [0, 2, 1]].copy()
         v0, v1, v2 = p[tris[:, 0]], p[tris[:, 1]], p[tris[:, 2]]
         signed_vol_mm3 = -signed_vol_mm3
+        flipped_repaired = len(tris) - flipped_repaired
 
     cross = np.cross(v1 - v0, v2 - v0)
     areas2 = np.linalg.norm(cross, axis=1)
     area_mm2 = float(0.5 * np.sum(areas2))
     normals = cross / np.maximum(areas2[:, None], 1e-18)
 
-    b_edges, nm_edges = _edge_manifold_counts(tris)
     verts_m = np.empty_like(pos_rel_mm)
     verts_m[:, 0] = (pos_rel_mm[:, 0] + x_origin_mm) * 1e-3
     verts_m[:, 1] = pos_rel_mm[:, 1] * 1e-3
@@ -95,7 +150,9 @@ def load_blade_solid_shell(cache_json: Path, blade_row: str) -> BladeSurfaceMesh
         surface_area_mm2=area_mm2,
         boundary_edges=b_edges,
         nonmanifold_edges=nm_edges,
-        is_watertight=(b_edges == 0 and nm_edges == 0 and signed_vol_mm3 > 0),
+        is_watertight=(b_edges == 0 and nm_edges == 0 and inconsistent_he == 0 and signed_vol_mm3 > 0),
+        inconsistent_half_edges=inconsistent_he,
+        flipped_triangles_repaired=flipped_repaired,
     )
 
 
