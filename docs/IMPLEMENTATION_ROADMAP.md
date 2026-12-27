@@ -125,7 +125,7 @@ A coupled physics-informed model capable of representing fluid-flow and thermal 
 
 ## Stage 3 — Real Sensor Data Integration
 
-**Status: Partially Complete (Pipeline, Provenance Gate & Weighted Loss Done; Blocked on Real Hardware Sensor Data)**
+**Status: Partially Complete (Full Pipeline, NASA Real Sensor Adapter, SI Conversions, Wire Offsets, Scaler, Leakage-Free Splitter & Tests PASS; Hardware Uncertainty/Timestamps & EEE-HPT Blade Sensors Blocked)**
 
 The target use case requires AeroTwin to learn from a limited number of real turbine sensor measurements.
 

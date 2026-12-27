@@ -1,0 +1,244 @@
+{
+  "timestamp_utc": "2026-12-27T16:50:07.839919+00:00",
+  "stage": "Stage 3 \u2014 Real Sensor Data Integration",
+  "preserved_stage2_checkpoints": {
+    "before": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e",
+      "thermal_lopo_X3_holdout.pt": "c6a1a698e6b89d57",
+      "thermal_lopo_X6_holdout.pt": "0733b4d8465a8394"
+    },
+    "after": {
+      "piv_3d_br1_fourier_pinn_v2.pt": "29a868d5898ecc4a",
+      "cross_br_fourier_pinn_br1_only.pt": "635f8a470e65c5ff",
+      "br_conditioned_fourier_pinn_3d.pt": "8bcc2dcf4e860387",
+      "thermal_adv_diff_pinn_v1.pt": "a2911b4202a4484e",
+      "thermal_lopo_X3_holdout.pt": "c6a1a698e6b89d57",
+      "thermal_lopo_X6_holdout.pt": "0733b4d8465a8394"
+    },
+    "all_unchanged": true
+  },
+  "ingestion_report": {
+    "archive": "Anemometry_data.zip",
+    "provenance": "real_sensor",
+    "rig_geometry": "nasa_flat_plate_3hole_film_cooling",
+    "coordinate_transform": "(X_PIV, Y_PIV, Z_PIV)_thermal = (x, z_temp, +y)_Anem",
+    "units_converted": {
+      "Ps_Pa": "psia -> Pa",
+      "Pt_Pa": "psia -> Pa",
+      "rho_kg_m3": "lbm/ft^3 -> kg/m^3"
+    },
+    "unavailable_metadata": [
+      "D [m]",
+      "Uinf [m/s]",
+      "Tinf [K]",
+      "Tcool [K]",
+      "sensor_timestamp_s",
+      "per_point_calibration_uncertainty"
+    ],
+    "total_rows": 10995,
+    "unique_coord_uids": 7528,
+    "flagged_theta_outliers": 1250,
+    "per_file": {
+      "xTprobe centerline BR=1 - website.dat": {
+        "rows_raw": 1048,
+        "dropped_nonfinite": 0,
+        "dropped_physical_range": 0,
+        "rows_kept": 1048,
+        "unique_coord_uid": 584,
+        "measured_wire_offset_D": 0.13333,
+        "expected_wire_offset_D": 0.1333
+      },
+      "xTprobe centerline BR=2 - website.dat": {
+        "rows_raw": 1582,
+        "dropped_nonfinite": 0,
+        "dropped_physical_range": 0,
+        "rows_kept": 1582,
+        "unique_coord_uid": 794,
+        "measured_wire_offset_D": 0.13332,
+        "expected_wire_offset_D": 0.1333
+      },
+      "xTprobe xplanes BR=1 - website.dat": {
+        "rows_raw": 3680,
+        "dropped_nonfinite": 0,
+        "dropped_physical_range": 0,
+        "rows_kept": 3680,
+        "unique_coord_uid": 3680,
+        "measured_wire_offset_D": 0.05,
+        "expected_wire_offset_D": 0.05
+      },
+      "xTprobe xplanes BR=2 - website.dat": {
+        "rows_raw": 4685,
+        "dropped_nonfinite": 0,
+        "dropped_physical_range": 0,
+        "rows_kept": 4685,
+        "unique_coord_uid": 2470,
+        "measured_wire_offset_D": 0.13334,
+        "expected_wire_offset_D": 0.1333
+      }
+    }
+  },
+  "split_verification": {
+    "band_X_piv": [
+      3.8,
+      4.2
+    ],
+    "train_rows": 9705,
+    "test_rows": 1290,
+    "duplicate_coord_overlap": 0
+  },
+  "train_only_scaler": {
+    "xyz_min": [
+      -1.333,
+      0.1833,
+      -1.942
+    ],
+    "xyz_max": [
+      10.0,
+      4.133,
+      1.817
+    ],
+    "br_min": 1.0,
+    "br_max": 2.0,
+    "theta_mean": 0.14325353642452343,
+    "theta_std": 0.2259010385639946
+  },
+  "si_thermodynamic_consistency": {
+    "BR=1_centerline": {
+      "n": 1048,
+      "si_linear_r2": 0.9567625702359013,
+      "implied_T_pl_over_T_inf": 1.151945700231031,
+      "Ps_Pa_mean": 99304.83402928704,
+      "rho_kg_m3_mean": 1.132598750626009
+    },
+    "BR=2_centerline": {
+      "n": 1582,
+      "si_linear_r2": 0.8798229410826786,
+      "implied_T_pl_over_T_inf": 1.148769253782878,
+      "Ps_Pa_mean": 99633.64472247614,
+      "rho_kg_m3_mean": 1.1428217774752507
+    }
+  },
+  "linked_stage2_independent_sensor_validation": {
+    "X3_holdout": {
+      "BR=1": {
+        "Thermal_PINN_3D": {
+          "n": 526,
+          "mae": 0.048711349469678936,
+          "rmse": 0.08069193458703762,
+          "r2": 0.9124058688800778,
+          "bias": -0.014811017092707494,
+          "p95_abs_err": 0.19647654221057892
+        },
+        "Baseline_IDW_Interp": {
+          "n": 526,
+          "mae": 0.12391528556917256,
+          "rmse": 0.20399592352657248,
+          "r2": 0.44016798418502556,
+          "bias": 0.08320919912359381,
+          "p95_abs_err": 0.4920588810378231
+        },
+        "Baseline_5NN_4D": {
+          "n": 526,
+          "mae": 0.13156110570342205,
+          "rmse": 0.22346950145546396,
+          "r2": 0.328182559987916,
+          "bias": 0.09474134144486693,
+          "p95_abs_err": 0.5716300000000001
+        }
+      },
+      "BR=2": {
+        "Thermal_PINN_3D": {
+          "n": 698,
+          "mae": 0.040577575597230894,
+          "rmse": 0.06363410389434629,
+          "r2": 0.9465443441535122,
+          "bias": 0.005165864021926349,
+          "p95_abs_err": 0.1518850549917221
+        },
+        "Baseline_IDW_Interp": {
+          "n": 698,
+          "mae": 0.11306677111622043,
+          "rmse": 0.20392633798354892,
+          "r2": 0.45101505123911523,
+          "bias": 0.08481858612166804,
+          "p95_abs_err": 0.4845708839252978
+        },
+        "Baseline_5NN_4D": {
+          "n": 698,
+          "mae": 0.10442091977077364,
+          "rmse": 0.19290784305883568,
+          "r2": 0.5087375529926874,
+          "bias": 0.0756637346704871,
+          "p95_abs_err": 0.4813439999999999
+        }
+      }
+    },
+    "X6_holdout": {
+      "BR=1": {
+        "Thermal_PINN_3D": {
+          "n": 712,
+          "mae": 0.03957189063771923,
+          "rmse": 0.050582899722696015,
+          "r2": 0.9141876499826501,
+          "bias": 0.021023316017780413,
+          "p95_abs_err": 0.10059794084310517
+        },
+        "Baseline_IDW_Interp": {
+          "n": 712,
+          "mae": 0.15342849262511787,
+          "rmse": 0.2141818585691886,
+          "r2": -0.538536192077191,
+          "bias": 0.14726579231145737,
+          "p95_abs_err": 0.4429876264828831
+        },
+        "Baseline_5NN_4D": {
+          "n": 712,
+          "mae": 0.15971088651685392,
+          "rmse": 0.22259597206646506,
+          "r2": -0.661793110050579,
+          "bias": 0.15360211629213483,
+          "p95_abs_err": 0.4536485
+        }
+      },
+      "BR=2": {
+        "Thermal_PINN_3D": {
+          "n": 1102,
+          "mae": 0.029452499362560454,
+          "rmse": 0.04048271538953673,
+          "r2": 0.9171622171115322,
+          "bias": -0.00885082013004618,
+          "p95_abs_err": 0.08840435223746303
+        },
+        "Baseline_IDW_Interp": {
+          "n": 1102,
+          "mae": 0.10235370657790543,
+          "rmse": 0.1450386680785258,
+          "r2": -0.06330241928239833,
+          "bias": 0.062024114730221076,
+          "p95_abs_err": 0.337496118021431
+        },
+        "Baseline_5NN_4D": {
+          "n": 1102,
+          "mae": 0.09793592667876587,
+          "rmse": 0.14046799066300683,
+          "r2": 0.0026583950962225655,
+          "bias": 0.05804054918330309,
+          "p95_abs_err": 0.34245045
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "sensor_ingestion_and_validation": "PASS",
+    "data_cleaning_and_outlier_flagging": "PASS",
+    "coordinate_and_si_unit_consistency": "PASS",
+    "train_only_scaling_and_leakage_prevention": "PASS",
+    "sensor_to_pinn_tensor_interface": "PASS",
+    "provenance_and_metadata_tracking": "PASS",
+    "hardware_calibration_uncertainty_and_timestamps": "BLOCKED (not reported in NASA website ASCII exports)",
+    "eee_hpt_rotating_blade_sensor_data": "BLOCKED (no real blade-mounted thermocouple dataset in repository)"
+  }
+}
