@@ -242,3 +242,45 @@ Further validation of the physical domain, material properties, heat-flux interp
 - **Verification:** `python -m pytest backend/tests/ -v` → **`8 passed`**; live `/api/analytics` verified (`7` hotspot regions, global peak `1588.298 K` on `Stator_1 #4861`).
 
 ---
+
+
+---
+
+## 28 December 2026
+
+### Overall project completion snapshot
+
+**Estimated overall completion: approximately 68% (planning estimate, not a test-derived metric).**
+
+This estimate reflects the current eight-stage project plan and the distinction between implemented components, validated scientific results, remaining integration work, and release readiness. It should be revised as each stage's acceptance criteria are met.
+
+| Stage | Scope | Current status | Remaining work |
+|---|---|---|---|
+| 1 | Project foundation, dataset inspection and baseline | **Complete** | No major foundation work outstanding. |
+| 2 | Fluid/thermal PINN development and robustness validation | **Complete** | Preserve the validated results and documented assumptions. |
+| 3 | Sensor/data integration and turbine visualization foundations | **Complete** | Continue integration testing as later stages are added. |
+| 4 | 3D solid-blade thermal modelling, conformal volumetric meshes and CHT/PINN validation | **Implementation complete; scientific scope still qualified** | Close remaining evidence gaps and validate against appropriate real blade/operating-condition data. The analytical and illustrative FEM/PINN benchmarks must not be presented as real-turbine validation. |
+| 5 | Thermoelastic stress and deformation modelling | **Next major stage; not yet accepted as complete** | Implement and validate temperature-to-structural coupling, mechanical constraints, material-property provenance, stress and deformation outputs. |
+| 6 | Integrated digital-twin dashboard | **Substantial implementation exists; refinement/integration ongoing** | Finish the requested dashboard experience, ensure the 3D assembly and physical surfaces render clearly, connect simulation outputs and controls, and verify all views against backend data. |
+| 7 | Real-time inference, performance and end-to-end validation | **Partially implemented** | Complete end-to-end benchmarks, latency/resource checks, robustness tests and acceptance thresholds for the integrated application. |
+| 8 | Deployment, documentation and final release | **Partially implemented** | Complete deployment verification, reproducible setup, release checks, limitations documentation and final acceptance testing. |
+
+### Evidence recorded in the repository
+
+- Stages 2 and 3 have prior validation and integration work recorded in this progress log and the associated notebooks, reports and tests.
+- Stage 4 work is represented by the conformal tetrahedral meshes, mesh/convergence plots, solid thermal reports and the local commit `a11bf3924a254c6bd70091288669c64b727d329a` (`fix(stage4): enforce conformal tetrahedral meshes and validate solid PINN`). This establishes implementation and benchmark evidence, not unrestricted validation against real operating turbine measurements.
+- The repository already contains a React/Three.js turbine dashboard, FastAPI inference endpoints, full 360-degree assembly visualization, thermal analytics, hotspot inspection and backend tests. Therefore, dashboard development is **not** accurately described as wholly unstarted.
+- The repository also contains inference-performance and unified-validation artifacts under `results/validation/`, plus deployment and dashboard documentation. These are meaningful foundations, but do not by themselves establish final production release readiness.
+
+### Important interpretation
+
+The 68% figure is a high-level planning estimate only. It is not a percentage of tests passed, code completed, or scientific validity established. A stage should be marked complete only when its implementation, validation evidence, integration and documented acceptance criteria are satisfied.
+
+In particular:
+
+1. A successful analytical or illustrative benchmark is not equivalent to validation on real turbine operating data.
+2. A visually complete dashboard is not evidence that every displayed physical quantity is scientifically validated.
+3. Existing inference benchmarks and deployment configuration do not mean end-to-end release acceptance is complete.
+4. Stage 5 thermoelastic stress/deformation remains the next major scientific milestone.
+
+**Next planned milestone:** begin Stage 5 thermoelastic modelling using the qualified Stage 4 temperature/thermal fields, with explicit material-property provenance and mechanically defensible boundary conditions.
