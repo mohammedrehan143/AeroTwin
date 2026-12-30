@@ -284,3 +284,25 @@ In particular:
 4. Stage 5 thermoelastic stress/deformation remains the next major scientific milestone.
 
 **Next planned milestone:** begin Stage 5 thermoelastic modelling using the qualified Stage 4 temperature/thermal fields, with explicit material-property provenance and mechanically defensible boundary conditions.
+
+
+## 30 December 2026
+
+### Stage 5 — Thermoelastic constitutive foundation started
+
+- Added `backend/app/physics/structural_mechanics.py` with 3D isotropic
+  linear-elastic stiffness, thermal strain, stress calculation and von Mises
+  stress utilities.
+- Added `backend/tests/test_structural_mechanics.py` covering constitutive
+  matrix symmetry/positive definiteness, free thermal expansion, constrained
+  heating, von Mises stress and invalid inputs.
+- Added `docs/STAGE5_THERMOELASTIC_FOUNDATION.md` describing the equations,
+  assumptions, limitations and acceptance gates.
+- No turbine alloy constants or mechanical boundary conditions were invented.
+  Test material values are synthetic fixtures only.
+- This is the start of Stage 5, not completion of structural FEM, displacement
+  solving, centrifugal loading, or real-turbine stress validation.
+
+**Next:** establish traceable temperature-dependent material properties and
+mechanical constraints, then implement and verify a solid-mesh equilibrium
+solver before connecting structural outputs to the dashboard.
