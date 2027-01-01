@@ -11,6 +11,7 @@ import {
   TurbineAssemblyScene,
   type AssemblyInspectedInfo,
 } from "./visualizations/TurbineAssemblyScene";
+import { CooledBladeSchematicScene } from "./visualizations/CooledBladeSchematicScene";
 import type {
   AnalyticsResponse,
   AssemblyResponse,
@@ -84,6 +85,20 @@ export default function App() {
   const [sensorHoleAngleDeg, setSensorHoleAngleDeg] = useState(30);
   const [sensorResetSignal, setSensorResetSignal] = useState(0);
   const [selectedSensorPt, setSelectedSensorPt] = useState<SelectedSensorPoint | null>(null);
+
+  // Cooled Blade Cutaway (Schematic Internal Cooling Architecture) controls
+  const [cbRow, setCbRow] = useState<BladeRow>("Rotor_1");
+  const [cbShellOpacity, setCbShellOpacity] = useState(0.24);
+  const [cbShowSerpentine, setCbShowSerpentine] = useState(true);
+  const [cbShowShowerhead, setCbShowShowerhead] = useState(true);
+  const [cbShowPsHoles, setCbShowPsHoles] = useState(true);
+  const [cbShowSsHoles, setCbShowSsHoles] = useState(true);
+  const [cbShowPinFins, setCbShowPinFins] = useState(true);
+  const [cbShowRibs, setCbShowRibs] = useState(true);
+  const [cbShowFlow, setCbShowFlow] = useState(true);
+  const [cbShowHeatPickup, setCbShowHeatPickup] = useState(true);
+  const [cbShowLabels, setCbShowLabels] = useState(true);
+  const [cbResetSignal, setCbResetSignal] = useState(0);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isLoadingAssembly, setIsLoadingAssembly] = useState(true);
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
@@ -482,10 +497,18 @@ export default function App() {
               >
                 Flat-Plate Sensor Rig (Stage 3)
               </button>
+              <button
+                className={`chip-btn chip-btn-warn ${viewerWorkspace === "cooled_blade" ? "active" : ""}`}
+                onClick={() => setViewerWorkspace("cooled_blade")}
+              >
+                Cooled Blade Cutaway (Schematic)
+              </button>
               <span className="dataset-badge">
                 {viewerWorkspace === "turbine"
                   ? "Gas-Phase CFD Surface • 0 Blade Sensors"
-                  : "Real NASA Anemometry • Dimensionless X/D, Y/D, Z/D"}
+                  : viewerWorkspace === "sensor_rig"
+                  ? "Real NASA Anemometry • Dimensionless X/D, Y/D, Z/D"
+                  : "Real Outer Airfoil + SCHEMATIC Cooling Holes (Not NASA CAD)"}
               </span>
             </div>
 
@@ -808,7 +831,7 @@ export default function App() {
               ))}
             </div>
               </>
-            ) : (
+            ) : viewerWorkspace === "sensor_rig" ? (
               <>
                 <FlatPlateSensorScene
                   data={sensorPoints}
@@ -1010,6 +1033,105 @@ export default function App() {
                     )}
                   </div>
                 )}
+              </>
+            ) : (
+              <>
+                <CooledBladeSchematicScene
+                  rowName={cbRow}
+                  rowData={assembly?.rows[cbRow] ?? null}
+                  shellOpacity={cbShellOpacity}
+                  showSerpentine={cbShowSerpentine}
+                  showShowerhead={cbShowShowerhead}
+                  showPsFilmHoles={cbShowPsHoles}
+                  showSsFilmHoles={cbShowSsHoles}
+                  showPinFins={cbShowPinFins}
+                  showRibs={cbShowRibs}
+                  showCoolantFlow={cbShowFlow}
+                  showHeatPickup={cbShowHeatPickup}
+                  showLabels={cbShowLabels}
+                  resetSignal={cbResetSignal}
+                />
+
+                {/* Left Controls — Cooled Blade Internal Architecture */}
+                <div className="hud-panel hud-left">
+                  <div className="hud-heading">Cooled Blade Cutaway</div>
+                  <div>
+                    <span className="hud-label">Blade Row (Real Outer Airfoil)</span>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                      {ROWS.map((r) => (
+                        <button
+                          key={r}
+                          className={`chip-btn ${cbRow === r ? "active" : ""}`}
+                          onClick={() => setCbRow(r)}
+                        >
+                          {r.replace("_", " ")}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="hud-label">Outer Shell Opacity ({Math.round(cbShellOpacity * 100)}%)</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={0.85}
+                      step={0.02}
+                      style={{ width: "100%" }}
+                      value={cbShellOpacity}
+                      onChange={(e) => setCbShellOpacity(parseFloat(e.target.value))}
+                    />
+                  </div>
+                  <div>
+                    <span className="hud-label">Internal Cooling Features</span>
+                    <div className="hud-check-grid">
+                      <label className="hud-check"><input type="checkbox" checked={cbShowSerpentine} onChange={(e) => setCbShowSerpentine(e.target.checked)} /> 3-Pass Serpentine</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowShowerhead} onChange={(e) => setCbShowShowerhead(e.target.checked)} /> LE Showerhead (3 rows)</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowPsHoles} onChange={(e) => setCbShowPsHoles(e.target.checked)} /> Pressure-Side Holes</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowSsHoles} onChange={(e) => setCbShowSsHoles(e.target.checked)} /> Suction-Side Holes</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowPinFins} onChange={(e) => setCbShowPinFins(e.target.checked)} /> TE Pin Fins &amp; Slots</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowRibs} onChange={(e) => setCbShowRibs(e.target.checked)} /> Turbulator Trip Ribs</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowFlow} onChange={(e) => setCbShowFlow(e.target.checked)} /> Animated Coolant Flow</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowHeatPickup} onChange={(e) => setCbShowHeatPickup(e.target.checked)} /> Heat-Pickup Gradient</label>
+                      <label className="hud-check"><input type="checkbox" checked={cbShowLabels} onChange={(e) => setCbShowLabels(e.target.checked)} /> 3D Feature Labels</label>
+                    </div>
+                  </div>
+                  <button className="hud-btn" onClick={() => setCbResetSignal((s) => s + 1)}>
+                    <RotateCcw size={13} /> Reset Blade Camera
+                  </button>
+                </div>
+
+                {/* Right Info Panel — Strict Provenance Distinction */}
+                <div className="hud-panel hud-right">
+                  <div className="hud-heading">Cooling Architecture</div>
+                  <div className="overview-kv"><span>Outer Airfoil</span><span style={{ color: "#34d399" }}>Real {cbRow.replace("_", " ")}</span></div>
+                  <div className="overview-kv"><span>Internal Ducts</span><span style={{ color: "#fbbf24" }}>Schematic 3-Pass</span></div>
+                  <div className="overview-kv"><span>Film / Showerhead</span><span style={{ color: "#fbbf24" }}>Schematic Pattern</span></div>
+                  <div className="overview-kv"><span>TE Cooling</span><span style={{ color: "#fbbf24" }}>Pin Fins + Slots</span></div>
+                  <div className="overview-kv"><span>Real NASA CAD</span><span style={{ color: "#f87171" }}>Absent</span></div>
+                  <div className="hud-note" style={{ color: "#fde68a", background: "rgba(120, 53, 15, 0.42)", padding: "7px 8px", borderRadius: 6, border: "1px solid rgba(245, 158, 11, 0.45)" }}>
+                    <strong>Schematic only — NOT real NASA EEE-HPT internal CAD.</strong> The NASA archive provides outer airfoil surfaces only. Channels, ribs, showerhead, film holes, and pin fins are seated inside the real outer airfoil envelope.
+                  </div>
+                </div>
+
+                {/* Bottom Colorbar */}
+                <div className="hud-panel hud-colorbar">
+                  <div className="colorbar-title">
+                    Schematic Coolant Heat-Pickup (Blue: Cold Hub Root Inlet &rarr; Cyan: Mid-Pass &rarr; Orange: Heated Exit)
+                  </div>
+                  <div
+                    style={{
+                      height: 8,
+                      borderRadius: 4,
+                      background: "linear-gradient(90deg, #1473fa 0%, #1fd6ef 42%, #5ee363 68%, #f7871c 100%)",
+                    }}
+                  />
+                  <div className="colorbar-ticks">
+                    <span>Cold Root Feed</span>
+                    <span>Pass 1 &rarr; 2</span>
+                    <span>Pass 3</span>
+                    <span>Film / TE Exit</span>
+                  </div>
+                </div>
               </>
             )}
           </div>

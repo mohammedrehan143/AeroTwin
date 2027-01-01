@@ -497,7 +497,7 @@ export interface Stage3SensorSlicesResponse {
   ir_wall_footprint: Stage3IRWallFootprint | null;
 }
 
-export type ViewerWorkspaceMode = "turbine" | "sensor_rig";
+export type ViewerWorkspaceMode = "turbine" | "sensor_rig" | "cooled_blade";
 
 export interface BenchmarkMetricRow {
   track: string;
