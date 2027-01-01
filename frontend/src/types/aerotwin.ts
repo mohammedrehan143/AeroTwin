@@ -28,16 +28,22 @@ export interface GeometryResponse {
   rows: Record<BladeRow, GeometryRowData>;
 }
 
+export type OodSeverity = "in_domain" | "expected_extrapolation" | "extreme_ood";
+
 export interface SinglePredictResponse {
   blade_row: BladeRow;
   task: PredictionTask;
   selected_model: string;
+  model_status?: "primary_validated" | "experimental";
+  units?: { coordinates: string; temperature: string };
   temperature_K: number;
   nn_dist_mm: number;
   train_p95_spacing_mm: number;
   within_training_bbox: boolean;
   ood_warning: boolean;
+  ood_severity?: OodSeverity;
   warnings: string[];
+  validation_metrics?: RegistryEntry["validation_metrics"] | null;
   scientific_scope: string;
 }
 
@@ -45,11 +51,14 @@ export interface BatchPredictResponse {
   blade_row: BladeRow;
   task: PredictionTask;
   selected_model: string;
+  model_status?: "primary_validated" | "experimental";
+  units?: { coordinates: string; temperature: string };
   predictions_K: number[];
   nn_dist_mm: number[];
   train_p95_spacing_mm: number;
   within_training_bbox: boolean[];
   ood_warning: boolean;
+  ood_severity?: OodSeverity;
   warnings: string[];
   scientific_scope: string;
 }
@@ -489,3 +498,71 @@ export interface Stage3SensorSlicesResponse {
 }
 
 export type ViewerWorkspaceMode = "turbine" | "sensor_rig";
+
+export interface BenchmarkMetricRow {
+  track: string;
+  blade_row: BladeRow;
+  model: string;
+  n: number;
+  mae_K: number;
+  rmse_K: number;
+  r2: number;
+  mean_bias_K: number;
+  p95_abs_err_K: number;
+  max_abs_err_K: number;
+  pearson_r: number;
+  std_ratio_pred_over_true: number;
+}
+
+export interface BenchmarkSummaryResponse {
+  benchmark_name: string;
+  scientific_scope: string;
+  bias_convention: string;
+  track_2_exclusion_note?: string | null;
+  variance_decompositions: Record<
+    string,
+    Record<
+      string,
+      {
+        n_total: number;
+        between_rows_pct: number;
+        within_rows_pct: number;
+        global_r2: number;
+        pooled_within_row_r2: number;
+      }
+    >
+  >;
+  metrics_table: BenchmarkMetricRow[];
+}
+
+export interface CompareResponse {
+  blade_row: BladeRow;
+  task: PredictionTask;
+  units: { coordinates: string; time: string; temperature: string };
+  query_m: { x_m: number; y_m: number; z_m: number; time_s: number };
+  cfd_reference: InspectResponse;
+  phase9_primary: {
+    selected_model: string;
+    model_status: string;
+    predicted_temperature_K: number;
+    signed_error_vs_cfd_K: number;
+    abs_error_vs_cfd_K: number;
+    nn_dist_mm: number;
+    ood_warning: boolean;
+    ood_severity: OodSeverity;
+    warnings: string[];
+    validation_metrics: RegistryEntry["validation_metrics"] | null;
+  };
+  pinn_v2_experimental: {
+    model_name: string;
+    model_status: string;
+    predicted_temperature_K: number;
+    signed_error_vs_cfd_K: number;
+    abs_error_vs_cfd_K: number;
+    ood_warning: boolean;
+    warnings: string[];
+  } | null;
+  pinn_v2_unavailable_reason: string | null;
+  error_note: string;
+  scientific_scope: string;
+}

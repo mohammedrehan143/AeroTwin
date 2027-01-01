@@ -2,7 +2,9 @@ import type {
   AnalyticsResponse,
   AssemblyResponse,
   BatchPredictResponse,
+  BenchmarkSummaryResponse,
   BladeRow,
+  CompareResponse,
   GeometryComponentsResponse,
   GeometryResponse,
   HealthResponse,
@@ -53,6 +55,9 @@ export const api = {
     requestJson<SinglePredictResponse>("/api/predict", { method: "POST", body: JSON.stringify(payload) }),
   predictBatch: (payload: { blade_row: BladeRow; task: PredictionTask; coordinates_m: number[][] }) =>
     requestJson<BatchPredictResponse>("/api/predict/batch", { method: "POST", body: JSON.stringify(payload) }),
+  compareModels: (payload: { blade_row: BladeRow; task: PredictionTask; x_m: number; y_m: number; z_m: number; time_s?: number }) =>
+    requestJson<CompareResponse>("/api/compare", { method: "POST", body: JSON.stringify(payload) }),
+  benchmarkSummary: () => requestJson<BenchmarkSummaryResponse>("/api/benchmark/summary"),
   history: () => requestJson<{ items: HistoryItem[] }>("/api/history"),
   stage3SensorReport: () => requestJson<Stage3SensorReportResponse>("/api/sensors/stage3/report"),
   stage3SensorPoints: (br: "all" | "1" | "2" = "all", sourceKind: "all" | "centerline" | "xplanes" = "all", maxPoints = 4000) =>

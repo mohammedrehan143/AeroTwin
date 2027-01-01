@@ -14,8 +14,10 @@ import type {
   AnalyticsResponse,
   AssemblyResponse,
   BatchPredictResponse,
+  BenchmarkSummaryResponse,
   BladeRow,
   CameraPreset,
+  CompareResponse,
   GeometryComponentsResponse,
   HealthResponse,
   HistoryItem,
@@ -54,6 +56,9 @@ export default function App() {
   const [modelsStatus, setModelsStatus] = useState<ModelsStatusResponse | null>(null);
   const [fieldMode, setFieldMode] = useState<SurfaceFieldMode>("cfd");
   const [registry, setRegistry] = useState<RegistryEntry[]>([]);
+  const [benchmarkSummary, setBenchmarkSummary] = useState<BenchmarkSummaryResponse | null>(null);
+  const [compareResult, setCompareResult] = useState<CompareResponse | null>(null);
+  const [compareError, setCompareError] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [sensorReport, setSensorReport] = useState<Stage3SensorReportResponse | null>(null);
   const [sensorReportLoading, setSensorReportLoading] = useState(false);
@@ -239,6 +244,7 @@ export default function App() {
     api.modelsStatus().then(setModelsStatus).catch((e: Error) => addNotice(`Model status unavailable: ${e.message}`));
     api.pinnSurface().then(setPinnSurface).catch((e: Error) => addNotice(`PINN v2 surface overlay unavailable: ${e.message}`));
     api.registry().then((r) => setRegistry(r.entries || [])).catch((e: Error) => addNotice(`Registry unavailable: ${e.message}`));
+    api.benchmarkSummary().then(setBenchmarkSummary).catch((e: Error) => addNotice(`Unified benchmark summary unavailable: ${e.message}`));
     api.history().then((h) => setHistory(h.items || [])).catch((e: Error) => addNotice(`History unavailable: ${e.message}`));
     loadSensorReport();
   };
@@ -346,6 +352,25 @@ export default function App() {
       refreshHistory();
     } catch (e: any) {
       setPredError(e.message);
+    }
+  };
+
+  const handleCompareModels = async () => {
+    setCompareError(null);
+    setCompareResult(null);
+    try {
+      const res = await api.compareModels({
+        blade_row: bladeRow,
+        task,
+        x_m: parseFloat(xM),
+        y_m: parseFloat(yM),
+        z_m: parseFloat(zM),
+        time_s: parseFloat(pinnTimeS),
+      });
+      setCompareResult(res);
+      refreshHistory();
+    } catch (e: any) {
+      setCompareError(e.message);
     }
   };
 
@@ -1197,7 +1222,12 @@ export default function App() {
                 <div className="field"><label>Y (m)</label><input value={yM} onChange={(e) => setYM(e.target.value)} /></div>
                 <div className="field"><label>Z (m)</label><input value={zM} onChange={(e) => setZM(e.target.value)} /></div>
               </div>
-              <button className="btn-primary" onClick={handleSinglePredict}>Predict Single Point</button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button className="btn-primary" onClick={handleSinglePredict}>Predict Single Point</button>
+                <button className="btn-primary" style={{ background: "#0f766e" }} onClick={handleCompareModels}>
+                  Compare CFD vs Phase 9 vs PINN v2
+                </button>
+              </div>
 
               <div className="field" style={{ marginTop: 18 }}>
                 <label>Batch Coordinates (one <code>x_m, y_m, z_m</code> per line in metres)</label>
@@ -1230,15 +1260,65 @@ export default function App() {
               {singleResult && (
                 <div>
                   <div className="stat-val">{singleResult.temperature_K.toFixed(2)} K</div>
-                  <div className="stat-lbl">Model: {singleResult.selected_model} ({singleResult.blade_row} / {singleResult.task})</div>
+                  <div className="stat-lbl">
+                    Model: {singleResult.selected_model} ({singleResult.blade_row} / {singleResult.task})
+                    {singleResult.model_status ? ` · ${singleResult.model_status}` : ""}
+                  </div>
                   <p style={{ fontSize: 13, color: "#cbd5e1" }}>
                     Nearest Training Sample: <strong>{singleResult.nn_dist_mm.toFixed(3)} mm</strong> (Train P95 spacing: {singleResult.train_p95_spacing_mm.toFixed(3)} mm)
+                    {singleResult.ood_severity ? (
+                      <> · Domain: <strong>{singleResult.ood_severity}</strong></>
+                    ) : null}
                   </p>
                   {singleResult.ood_warning ? (
-                    <div className="warn-box"><strong>OOD Warning (Unvalidated Extrapolation):</strong> {singleResult.warnings.join(" ")}</div>
+                    <div className="warn-box">
+                      <strong>{singleResult.ood_severity === "extreme_ood" ? "EXTREME OOD Warning" : "OOD Warning"}:</strong>{" "}
+                      {singleResult.warnings.join(" ")}
+                    </div>
                   ) : (
                     <div className="ok-box">Point lies within evaluated training spatial coverage.</div>
                   )}
+                </div>
+              )}
+              {compareError && <div className="err-box" style={{ marginTop: 12 }}>{compareError}</div>}
+              {compareResult && (
+                <div style={{ marginTop: 14 }}>
+                  <h3 style={{ marginBottom: 6 }}>Side-by-Side Comparison (CFD vs Phase 9 Primary vs PINN v2 Experimental)</h3>
+                  <table>
+                    <thead>
+                      <tr><th>Source</th><th>Status</th><th>Temp [K]</th><th>Signed vs CFD [K]</th><th>|Error| [K]</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>CFD Ref (#{compareResult.cfd_reference.cfd_node_index}, {compareResult.cfd_reference.distance_mm.toFixed(3)} mm)</td>
+                        <td>Reference</td>
+                        <td>{compareResult.cfd_reference.temperature_K.toFixed(3)}</td>
+                        <td>0.000</td>
+                        <td>0.000</td>
+                      </tr>
+                      <tr>
+                        <td>Phase 9 ({compareResult.phase9_primary.selected_model})</td>
+                        <td>Primary ({compareResult.phase9_primary.ood_severity})</td>
+                        <td>{compareResult.phase9_primary.predicted_temperature_K.toFixed(3)}</td>
+                        <td>{compareResult.phase9_primary.signed_error_vs_cfd_K.toFixed(3)}</td>
+                        <td>{compareResult.phase9_primary.abs_error_vs_cfd_K.toFixed(3)}</td>
+                      </tr>
+                      {compareResult.pinn_v2_experimental ? (
+                        <tr>
+                          <td>ThermalPINN v2</td>
+                          <td style={{ color: "#f59e0b" }}>Experimental</td>
+                          <td>{compareResult.pinn_v2_experimental.predicted_temperature_K.toFixed(3)}</td>
+                          <td>{compareResult.pinn_v2_experimental.signed_error_vs_cfd_K.toFixed(3)}</td>
+                          <td>{compareResult.pinn_v2_experimental.abs_error_vs_cfd_K.toFixed(3)}</td>
+                        </tr>
+                      ) : (
+                        <tr>
+                          <td>ThermalPINN v2</td>
+                          <td colSpan={4} style={{ color: "#94a3b8" }}>Unavailable: {compareResult.pinn_v2_unavailable_reason}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
               )}
               {batchResult && (
@@ -1280,6 +1360,35 @@ export default function App() {
                 <li><strong>Track 2A — Axial Extrapolation (Benchmark B, N=3,780):</strong> Phase 9 models (MAE 2.91–4.93 K) vs Row-Mean baseline. ThermalPINN v2 excluded due to 80.6% training overlap.</li>
                 <li><strong>Track 2B — Diagnostic Intersection (N=734):</strong> Shared subset of Benchmark B &cap; ThermalPINN v2 spanwise holdout (not pure axial extrapolation for PINN v2).</li>
               </ul>
+              {benchmarkSummary && (
+                <div style={{ marginTop: 14, overflowX: "auto" }}>
+                  <h3 style={{ marginBottom: 6 }}>Live Verified Unified Benchmark Table (<code>/api/benchmark/summary</code>)</h3>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Track</th><th>Row</th><th>Model</th><th>N</th>
+                        <th>MAE [K]</th><th>RMSE [K]</th><th>R&sup2;</th><th>Bias [K]</th><th>P95 |Err| [K]</th><th>Std Ratio</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {benchmarkSummary.metrics_table.map((row, idx) => (
+                        <tr key={idx}>
+                          <td style={{ fontSize: 11 }}>{row.track.replace("Track1_Interpolation_BmA", "Track 1 (Interp)").replace("Track2A_Extrapolation_BmB_Full", "Track 2A (Extrap)").replace("Track2B_Diagnostic_BmB_Intersect_PINNv2Holdout", "Track 2B (Diag)")}</td>
+                          <td>{row.blade_row}</td>
+                          <td>{row.model}</td>
+                          <td>{row.n}</td>
+                          <td>{row.mae_K.toFixed(3)}</td>
+                          <td>{row.rmse_K.toFixed(3)}</td>
+                          <td style={{ color: row.r2 < 0 ? "#f87171" : "#34d399", fontWeight: 600 }}>{row.r2.toFixed(3)}</td>
+                          <td>{row.mean_bias_K.toFixed(3)}</td>
+                          <td>{row.p95_abs_err_K.toFixed(3)}</td>
+                          <td>{row.std_ratio_pred_over_true.toFixed(2)}&times;</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
             {modelsStatus && (
               <div className="card">
