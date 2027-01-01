@@ -372,3 +372,32 @@ solver before connecting structural outputs to the dashboard.
   preservation checks for Stage 4 and Stage 5.2 artifacts.
 - Documented methodology, results, P1 shear-locking limitations, and scientific
   restrictions in `docs/STAGE5_3_ADVANCED_THERMOMECHANICAL_LOADING.md`.
+
+### Final Delivery — Hardening, APIs, Dashboard Integration & Documentation
+
+- Completed Phase A read-only audit (`docs/FINAL_COMPLETION_AUDIT.md`) and plan
+  (`docs/FINAL_IMPLEMENTATION_PLAN.md`) verifying actual HEAD (`2151fa7`) and
+  confirming Week 4 unified benchmark, Stages 2–5.3 physics/FEM, and Stage 3 real
+  sensor pipeline were already implemented and intact.
+- Added `backend/tests/conftest.py` so `python -m pytest tests/ backend/tests/ -v`
+  runs cleanly from repo root without requiring manual `PYTHONPATH`.
+- Hardened `backend/app/services/inference.py` with symmetric bbox warnings,
+  structured `ood_severity` (`in_domain` / `expected_extrapolation` /
+  `extreme_ood`), explicit `units`, `model_status`, and registry `validation_metrics`.
+- Added `backend/app/services/benchmark_service.py`, `GET /api/benchmark/summary`,
+  `POST /api/compare` (CFD vs Phase 9 primary vs experimental `ThermalPINN v2`),
+  structured startup/request logging (`aerotwin.api`), and refreshed
+  `GET /api/roadmap/status`.
+- Wired `GET /api/benchmark/summary`, `POST /api/compare`, and `ood_severity`
+  badges into `frontend/src/App.tsx`, `api.ts`, and `types/aerotwin.ts`; added
+  `"typecheck"` / `"lint"` scripts in `frontend/package.json`.
+- Verified `104 passed` on the full root-level run (only failure was an outdated
+  string assertion in `test_roadmap_and_ws.py`, updated and re-verified `2 passed`),
+  `npm run lint` (exit `0`), `npm run build` (exit `0`), local E2E smoke test
+  across all endpoints and 8/8 `(blade_row, task)` combinations, and SHA-256
+  invariance of 6 key checkpoints/datasets/benchmark outputs.
+- Published `docs/FINAL_SYSTEM_ARCHITECTURE.md`, `docs/API_DOCUMENTATION.md`,
+  `docs/DEPLOYMENT_GUIDE.md`, `docs/FINAL_TEST_REPORT.md`,
+  `docs/KNOWN_LIMITATIONS.md`, and updated `README.md`.
+- **Cloud deployment note:** Render/Vercel configs are verified locally; live
+  public URL verification remains pending user cloud account deployment.

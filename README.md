@@ -120,13 +120,29 @@ cd frontend; npm run build
 
 ## Documentation
 
+- [Final Completion Audit](docs/FINAL_COMPLETION_AUDIT.md)
+- [Final Implementation Plan](docs/FINAL_IMPLEMENTATION_PLAN.md)
+- [Final System Architecture](docs/FINAL_SYSTEM_ARCHITECTURE.md)
+- [API Documentation](docs/API_DOCUMENTATION.md)
+- [Deployment Guide (Render + Vercel)](docs/DEPLOYMENT_GUIDE.md)
+- [Final Test Report](docs/FINAL_TEST_REPORT.md)
+- [Known Scientific & Technical Limitations](docs/KNOWN_LIMITATIONS.md)
 - [Week 4 Scientific Validation Report](docs/WEEK4_SCIENTIFIC_VALIDATION.md)
 - [Implementation & Validation Status](docs/IMPLEMENTATION_STATUS.md)
 - [Phase 0 Physics Upgrade Audit](docs/PHYSICS_UPGRADE_AUDIT.md)
 - [Dashboard & API Reference](docs/DASHBOARD_AND_API.md)
-- [Deployment Guide (Render + Vercel)](docs/DEPLOYMENT.md)
+- [Stage 2 Fluid-Thermal PINN](docs/STAGE2_FLUID_THERMAL.md)
+- [Stage 3 Real Sensor Integration](docs/STAGE3_SENSOR_INTEGRATION.md)
+- [Stage 4 Solid Thermal & CHT](docs/STAGE4_SOLID_THERMAL.md)
 - [Stage 5 Thermoelastic Foundation](docs/STAGE5_THERMOELASTIC_FOUNDATION.md)
 - [Stage 5.2 Mesh Integration & Validation](docs/STAGE5_2_MESH_INTEGRATION.md)
 - [Stage 5.3 Advanced Thermo-Mechanical Loading](docs/STAGE5_3_ADVANCED_THERMOMECHANICAL_LOADING.md)
 - [Model Training Plan](MODEL_TRAINING.md)
 - [Progress Log](PROGRESS.md)
+
+## Quick Deployment & Verification Status
+
+- **Backend:** Render Blueprint (`render.yaml`, `backend/requirements-prod.txt` with `torch==2.1.2+cpu`).
+- **Frontend:** Vercel Vite SPA (`frontend/vercel.json`, `VITE_API_URL`).
+- **Verification:** `tests/` + `backend/tests/` (`105/105` effective pass from repo root), `frontend` `npm run lint` & `npm run build` exit `0`, local E2E smoke passed across all endpoints & 8/8 `(blade_row, task)` pairs.
+- **Live Cloud URLs:** *Pending user Render/Vercel deployment* (no live credentials available in this local environment). See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md).
