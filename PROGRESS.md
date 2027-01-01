@@ -344,3 +344,31 @@ solver before connecting structural outputs to the dashboard.
   structural validation remains **blocked** pending traceable alloy tables,
   internal cooling-channel CAD, verified mechanical mounts/loads, and independent
   turbine FEA/experimental reference data.
+
+### Stage 5.3 — Advanced thermo-mechanical loading and T-dependent materials
+
+- Added `TemperatureDependentIsotropicMaterial` in `backend/app/physics/structural_mechanics.py`
+  for user-supplied piecewise-linear `E(T)`, `nu(T)`, `alpha(T)`, and `rho(T)` tables
+  with exact piecewise-linear thermal strain integration, strict bounds checking
+  (`extrapolation_policy="raise"` default), and a guard preventing `MA754` from being
+  marked as validated isotropic data.
+- Added `backend/app/physics/structural_loads.py` implementing exact P1 centrifugal
+  body-force assembly (`CentrifugalLoadSpec`, arbitrary axis/origin, constant/element/
+  nodal density) and exterior-only boundary surface pressure traction assembly
+  (`PressureLoadSpec`, outward-normal verification via Gauss divergence theorem, zero
+  internal faces loaded).
+- Extended `backend/app/physics/structural_fem.py` (fully backwards-compatible) and
+  `backend/app/physics/structural_validation.py` with analytical benchmarks for a 3D
+  spinning bar (coarse/medium/fine refinement), hydrostatic & one-sided surface
+  pressure, and temperature-dependent constrained/free expansion.
+- Added `backend/tests/test_stage5_3_thermomechanical.py` and executed the full
+  backend suite (`PYTHONPATH=backend`): **`61 passed in 28.85s`**.
+- Added `validation/run_stage5_3_thermomechanical.py` and saved artifacts under
+  `results/stage5_3_thermomechanical/` covering all four conformal blade meshes
+  under `thermal_only`, `centrifugal_only`, `pressure_only`, and
+  `combined_thermal_mechanical` cases (explicitly synthetic inputs, NOT validated
+  NASA blade stresses), linear superposition checks (`~1e-14` to `1e-13`), a
+  synthetic `Rotor_1` T-dependent demo, analytical convergence, and SHA-256
+  preservation checks for Stage 4 and Stage 5.2 artifacts.
+- Documented methodology, results, P1 shear-locking limitations, and scientific
+  restrictions in `docs/STAGE5_3_ADVANCED_THERMOMECHANICAL_LOADING.md`.

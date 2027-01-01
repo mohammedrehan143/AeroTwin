@@ -1,0 +1,1852 @@
+{
+  "timestamp_utc": "2027-01-01T14:13:56.455383+00:00",
+  "stage": "Stage 5.3 \u2014 Advanced Thermo-Mechanical Loading (Blade Load Cases)",
+  "validation_scope": "SYNTHETIC_LOAD_CASE_VERIFICATION_ONLY_NOT_VALIDATED_TURBINE_STRESS",
+  "material_provenance": {
+    "constant_fixture": {
+      "youngs_modulus_pa": 200000000000.0,
+      "poisson_ratio": 0.3,
+      "thermal_expansion_per_k": 1.2e-05,
+      "density_kg_m3": 8000.0,
+      "provenance": "SYNTHETIC_ILLUSTRATIVE_ISOTROPIC_FIXTURE_NOT_MA754_OR_RENE150",
+      "is_validated_alloy_data": false
+    },
+    "rotor_omega_rad_s": 500.0,
+    "rotor_omega_provenance": "SYNTHETIC_ROUND_TEST_SPEED_NOT_NASA_OPERATING_RPM",
+    "airfoil_pressure_pa": 100000.0,
+    "pressure_provenance": "SYNTHETIC_UNIFORM_TEST_PRESSURE_NOT_NASA_CFD_PRESSURE",
+    "thermal_provenance": "STAGE4_SCENARIO3_ILLUSTRATIVE_RADIAL_PROFILE_NOT_NASA_ADIABATIC_CFD"
+  },
+  "scientific_restrictions": [
+    "No Ren\u00e9 150 or MA754 material properties were invented.",
+    "MA754 (Stator_1) requires an orthotropic material model and is NOT validated as isotropic.",
+    "No NASA turbine operating speeds or CFD pressures were fabricated.",
+    "NASA adiabatic CFD temperatures (WallTemperature=0) are NOT mixed with illustrative non-adiabatic temperatures.",
+    "P1 tetrahedral elements exhibit shear locking in slender bending-dominated regions."
+  ],
+  "protected_stage4_and_stage5_2_unchanged": true,
+  "protected_sha256_prefixes": {
+    "results/stage4_solid_thermal/meshes_conformal/Rotor_1_conformal.msh": "81193508c66617de",
+    "results/stage4_solid_thermal/meshes_conformal/Rotor_1_conformal.vtk": "dab80a0d292b453e",
+    "results/stage4_solid_thermal/meshes_conformal/Rotor_2_conformal.msh": "d09414097444cc95",
+    "results/stage4_solid_thermal/meshes_conformal/Rotor_2_conformal.vtk": "beb3ad895db9dd33",
+    "results/stage4_solid_thermal/meshes_conformal/Stator_1_conformal.msh": "8ae8f8817feff97d",
+    "results/stage4_solid_thermal/meshes_conformal/Stator_1_conformal.vtk": "b01bc17be90ca7d8",
+    "results/stage4_solid_thermal/meshes_conformal/Stator_2_conformal.msh": "172c774db2e19b57",
+    "results/stage4_solid_thermal/meshes_conformal/Stator_2_conformal.vtk": "5a108034ebc10045",
+    "results/stage5_structural/analytical_validation_report.json": "5606af8a8cb469fb",
+    "results/stage5_structural/blade_structural_results.json": "eb200562d7e359f8",
+    "results/stage5_structural/mesh_convergence_report.json": "54fdb9f62b238564",
+    "results/stage5_structural/mesh_validation_report.json": "d763d084cb5f2192"
+  },
+  "blades": {
+    "Stator_1": {
+      "blade_row": "Stator_1",
+      "is_rotor": false,
+      "nasa_cr167955_alloy_status": {
+        "documented_alloy": "MA754 (extruded ODS)",
+        "required_constitutive_model": "orthotropic",
+        "is_isotropic_valid": "false"
+      },
+      "mesh_valid": true,
+      "node_count": 1237,
+      "element_count": 4314,
+      "hub_constrained_node_count": 108,
+      "closed_surface_hydrostatic_check": {
+        "net_force_magnitude_n": 2.0848717579820643e-14,
+        "relative_force_balance": 3.0076081272617644e-17,
+        "divergence_theorem_volume_rel_error": 3.810610232445813e-15,
+        "internal_faces_loaded": 0
+      },
+      "linear_superposition_check": {
+        "displacement_relative_l2_diff": 4.947529146537182e-14,
+        "stress_relative_l2_diff": 2.7391100300080446e-14
+      },
+      "load_cases": {
+        "thermal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_1_thermal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1179.2665337037886,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "thermal_only"
+          },
+          "summary": {
+            "node_count": 1237,
+            "element_count": 4314,
+            "total_volume_m3": 2.0450013618259443e-05,
+            "max_displacement_m": 0.0006594035042242677,
+            "avg_displacement_m": 0.00027680592690297904,
+            "rms_displacement_m": 0.0003259409371761925,
+            "max_normal_stress_pa": {
+              "sigma_xx": 816356558.7415437,
+              "sigma_yy": 1770717487.196186,
+              "sigma_zz": 2536025856.8588624
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -4820825114.825392,
+              "sigma_yy": -4881806173.023921,
+              "sigma_zz": -4555904542.903888
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -217651598.92076713,
+              "sigma_yy": -283680422.9241682,
+              "sigma_zz": -70642542.38753644
+            },
+            "max_abs_normal_stress_pa": 4881806173.023921,
+            "avg_abs_normal_stress_pa": 236145881.70796934,
+            "max_shear_stress_pa": {
+              "tau_xy": 811625869.6000129,
+              "tau_yz": 2320028290.1235547,
+              "tau_xz": 1233575289.876559
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -1597516260.8562818,
+              "tau_yz": -1645600910.2875628,
+              "tau_xz": -1601181517.2054467
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -75754211.75863999,
+              "tau_yz": -14058180.510978477,
+              "tau_xz": -5837539.090489092
+            },
+            "max_abs_shear_stress_pa": 2320028290.1235547,
+            "avg_abs_shear_stress_pa": 103955784.8445415,
+            "max_von_mises_pa": 5796241634.175455,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 489549415.6199733,
+            "volume_weighted_avg_von_mises_pa": 452689132.15618217,
+            "free_dof_residual_n": 7.791382020952896e-09,
+            "independent_internal_force_residual_n": 7.651871784834706e-09,
+            "relative_equilibrium_residual": 6.509987742468404e-15,
+            "free_dof_count": 3387,
+            "constrained_dof_count": 324
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "centrifugal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_1_centrifugal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "centrifugal_only",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "STATIONARY_STATOR_VANE_OMEGA_0",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 0.0,
+              "rpm_equivalent": 0.0,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.1636001089460755,
+              "total_volume_m3": 2.0450013618259436e-05,
+              "min_radius_from_axis_m": 0.323710391173369,
+              "max_radius_from_axis_m": 0.3679413975249045,
+              "max_centrifugal_accel_m_s2": 0.0,
+              "total_force_vector_n": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "total_force_magnitude_n": 0.0
+            }
+          },
+          "summary": {
+            "node_count": 1237,
+            "element_count": 4314,
+            "total_volume_m3": 2.0450013618259443e-05,
+            "max_displacement_m": 0.0,
+            "avg_displacement_m": 0.0,
+            "rms_displacement_m": 0.0,
+            "max_normal_stress_pa": {
+              "sigma_xx": 0.0,
+              "sigma_yy": 0.0,
+              "sigma_zz": 0.0
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": 0.0,
+              "sigma_yy": 0.0,
+              "sigma_zz": 0.0
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": 0.0,
+              "sigma_yy": 0.0,
+              "sigma_zz": 0.0
+            },
+            "max_abs_normal_stress_pa": 0.0,
+            "avg_abs_normal_stress_pa": 0.0,
+            "max_shear_stress_pa": {
+              "tau_xy": 0.0,
+              "tau_yz": 0.0,
+              "tau_xz": 0.0
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": 0.0,
+              "tau_yz": 0.0,
+              "tau_xz": 0.0
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 0.0,
+              "tau_yz": 0.0,
+              "tau_xz": 0.0
+            },
+            "max_abs_shear_stress_pa": 0.0,
+            "avg_abs_shear_stress_pa": 0.0,
+            "max_von_mises_pa": 0.0,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 0.0,
+            "volume_weighted_avg_von_mises_pa": 0.0,
+            "free_dof_residual_n": 0.0,
+            "independent_internal_force_residual_n": 0.0,
+            "relative_equilibrium_residual": 0.0,
+            "free_dof_count": 3387,
+            "constrained_dof_count": 324
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "pressure_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_1_pressure_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "pressure_only",
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 1988,
+              "selected_face_count": 1717,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.006931992699062851,
+              "loaded_area_m2": 0.005990557709248015,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                0.0006521140385001289,
+                -0.7085964082393801,
+                5.613078984497664
+              ],
+              "net_force_magnitude_n": 5.657628918657691,
+              "sum_abs_face_force_n": 599.0557709248014,
+              "divergence_theorem_volume_rel_error": 3.810610232445813e-15
+            }
+          },
+          "summary": {
+            "node_count": 1237,
+            "element_count": 4314,
+            "total_volume_m3": 2.0450013618259443e-05,
+            "max_displacement_m": 3.3707043557159336e-08,
+            "avg_displacement_m": 1.2209228650044914e-08,
+            "rms_displacement_m": 1.518041028136592e-08,
+            "max_normal_stress_pa": {
+              "sigma_xx": 117322.12532766195,
+              "sigma_yy": 88057.85278826095,
+              "sigma_zz": 167072.06085961478
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -129414.79469780953,
+              "sigma_yy": -198204.81444285795,
+              "sigma_zz": -102714.26885929846
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -89791.63069343509,
+              "sigma_yy": -85569.59590164464,
+              "sigma_zz": 6795.073112190461
+            },
+            "max_abs_normal_stress_pa": 198204.81444285795,
+            "avg_abs_normal_stress_pa": 63918.02012422024,
+            "max_shear_stress_pa": {
+              "tau_xy": 64424.57954654519,
+              "tau_yz": 65586.93405067264,
+              "tau_xz": 72051.49140282108
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -38721.40246534913,
+              "tau_yz": -115861.08551614295,
+              "tau_xz": -55633.290013128724
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 3385.373225427286,
+              "tau_yz": -9816.84812510559,
+              "tau_xz": 298.2955937854246
+            },
+            "max_abs_shear_stress_pa": 115861.08551614295,
+            "avg_abs_shear_stress_pa": 7056.612884823,
+            "max_von_mises_pa": 267473.89028488914,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 101743.37131578695,
+            "volume_weighted_avg_von_mises_pa": 102066.76730384052,
+            "free_dof_residual_n": 3.5502464225312504e-13,
+            "independent_internal_force_residual_n": 3.528782675931596e-13,
+            "relative_equilibrium_residual": 1.746750665865928e-14,
+            "free_dof_count": 3387,
+            "constrained_dof_count": 324
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "combined_thermal_mechanical": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_1_combined_thermal_mechanical.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1179.2665337037886,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "combined_thermal_mechanical",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "STATIONARY_STATOR_VANE_OMEGA_0",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 0.0,
+              "rpm_equivalent": 0.0,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.1636001089460755,
+              "total_volume_m3": 2.0450013618259436e-05,
+              "min_radius_from_axis_m": 0.323710391173369,
+              "max_radius_from_axis_m": 0.3679413975249045,
+              "max_centrifugal_accel_m_s2": 0.0,
+              "total_force_vector_n": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "total_force_magnitude_n": 0.0
+            },
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 1988,
+              "selected_face_count": 1717,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.006931992699062851,
+              "loaded_area_m2": 0.005990557709248015,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                0.0006521140385001289,
+                -0.7085964082393801,
+                5.613078984497664
+              ],
+              "net_force_magnitude_n": 5.657628918657691,
+              "sum_abs_face_force_n": 599.0557709248014,
+              "divergence_theorem_volume_rel_error": 3.810610232445813e-15
+            }
+          },
+          "summary": {
+            "node_count": 1237,
+            "element_count": 4314,
+            "total_volume_m3": 2.0450013618259443e-05,
+            "max_displacement_m": 0.0006593981290981786,
+            "avg_displacement_m": 0.0002768069755375153,
+            "rms_displacement_m": 0.00032594261416078415,
+            "max_normal_stress_pa": {
+              "sigma_xx": 816244161.6175499,
+              "sigma_yy": 1770519282.381734,
+              "sigma_zz": 2535992287.84376
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -4820721704.605924,
+              "sigma_yy": -4881723925.1046715,
+              "sigma_zz": -4555804399.207747
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -217741390.55146098,
+              "sigma_yy": -283765992.52006954,
+              "sigma_zz": -70635747.3144238
+            },
+            "max_abs_normal_stress_pa": 4881723925.1046715,
+            "avg_abs_normal_stress_pa": 236168752.16045317,
+            "max_shear_stress_pa": {
+              "tau_xy": 811593374.2264303,
+              "tau_yz": 2319912429.0380297,
+              "tau_xz": 1233519656.5865452
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -1597451836.2767305,
+              "tau_yz": -1645535323.3535166,
+              "tau_xz": -1601122689.1360533
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -75750826.38541466,
+              "tau_yz": -14067997.359104753,
+              "tau_xz": -5837240.794892434
+            },
+            "max_abs_shear_stress_pa": 2319912429.0380297,
+            "avg_abs_shear_stress_pa": 103952720.01818869,
+            "max_von_mises_pa": 5795977860.360713,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 489552357.56718415,
+            "volume_weighted_avg_von_mises_pa": 452693547.48900986,
+            "free_dof_residual_n": 8.326241124655889e-09,
+            "independent_internal_force_residual_n": 8.015307280094353e-09,
+            "relative_equilibrium_residual": 6.8191879859967075e-15,
+            "free_dof_count": 3387,
+            "constrained_dof_count": 324
+          },
+          "is_validated_turbine_prediction": false
+        }
+      }
+    },
+    "Rotor_1": {
+      "blade_row": "Rotor_1",
+      "is_rotor": true,
+      "nasa_cr167955_alloy_status": {
+        "documented_alloy": "Ren\u00e9 150 (cast DS)",
+        "required_constitutive_model": "temperature_dependent_anisotropic_or_DS",
+        "is_isotropic_valid": "unverified"
+      },
+      "mesh_valid": true,
+      "node_count": 626,
+      "element_count": 1947,
+      "hub_constrained_node_count": 54,
+      "closed_surface_hydrostatic_check": {
+        "net_force_magnitude_n": 1.8553491295807485e-14,
+        "relative_force_balance": 4.664831300082297e-17,
+        "divergence_theorem_volume_rel_error": 3.2928636707707046e-15,
+        "internal_faces_loaded": 0
+      },
+      "linear_superposition_check": {
+        "displacement_relative_l2_diff": 2.2738521036465894e-14,
+        "stress_relative_l2_diff": 1.7333712640221437e-14
+      },
+      "load_cases": {
+        "thermal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_1_thermal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1175.4698380148786,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "thermal_only"
+          },
+          "summary": {
+            "node_count": 626,
+            "element_count": 1947,
+            "total_volume_m3": 8.745919383873457e-06,
+            "max_displacement_m": 0.0005253937052826362,
+            "avg_displacement_m": 0.0002343443574880491,
+            "rms_displacement_m": 0.00027767314290574364,
+            "max_normal_stress_pa": {
+              "sigma_xx": 707877927.4363844,
+              "sigma_yy": 1052043539.2528875,
+              "sigma_zz": 1351156323.1374254
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -4120629953.3251433,
+              "sigma_yy": -4361259605.685293,
+              "sigma_zz": -3547082002.058673
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -222245868.2474653,
+              "sigma_yy": -208673084.9863757,
+              "sigma_zz": -47127589.32987514
+            },
+            "max_abs_normal_stress_pa": 4361259605.685293,
+            "avg_abs_normal_stress_pa": 204725281.64446893,
+            "max_shear_stress_pa": {
+              "tau_xy": 1326009772.2159429,
+              "tau_yz": 1150694938.9127276,
+              "tau_xz": 1160564265.869501
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -949330113.0327307,
+              "tau_yz": -1497355968.6027296,
+              "tau_xz": -1449520017.9427528
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 42173876.050784454,
+              "tau_yz": -8033983.270215246,
+              "tau_xz": 1106685.891809393
+            },
+            "max_abs_shear_stress_pa": 1497355968.6027296,
+            "avg_abs_shear_stress_pa": 74882255.55180945,
+            "max_von_mises_pa": 3318347263.396216,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 377654689.9032521,
+            "volume_weighted_avg_von_mises_pa": 344548031.6245429,
+            "free_dof_residual_n": 3.933308753923185e-09,
+            "independent_internal_force_residual_n": 3.884111323560622e-09,
+            "relative_equilibrium_residual": 4.439044886981246e-15,
+            "free_dof_count": 1716,
+            "constrained_dof_count": 162
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "centrifugal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_1_centrifugal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "centrifugal_only",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "SYNTHETIC_ROTOR_TEST_OMEGA_500.0rad_s_NOT_NASA_RPM",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 500.0,
+              "rpm_equivalent": 4774.64829275686,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.06996735507098766,
+              "total_volume_m3": 8.745919383873457e-06,
+              "min_radius_from_axis_m": 0.32428994803848715,
+              "max_radius_from_axis_m": 0.36605553310442007,
+              "max_centrifugal_accel_m_s2": 91513.88327610501,
+              "total_force_vector_n": [
+                0.0,
+                -6.4114703654817795,
+                6025.844605465763
+              ],
+              "total_force_magnitude_n": 6025.84801635198
+            }
+          },
+          "summary": {
+            "node_count": 626,
+            "element_count": 1947,
+            "total_volume_m3": 8.745919383873457e-06,
+            "max_displacement_m": 2.913447312113176e-06,
+            "avg_displacement_m": 1.7687281241581593e-06,
+            "rms_displacement_m": 2.0065825922507094e-06,
+            "max_normal_stress_pa": {
+              "sigma_xx": 20963270.387749776,
+              "sigma_yy": 19882728.200440608,
+              "sigma_zz": 47477881.16736356
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -3161559.655790988,
+              "sigma_yy": -4727179.751726578,
+              "sigma_zz": 0.0
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": 999004.4379616911,
+              "sigma_yy": 928874.2617715677,
+              "sigma_zz": 13903610.19054454
+            },
+            "max_abs_normal_stress_pa": 47477881.16736356,
+            "avg_abs_normal_stress_pa": 5438656.580966611,
+            "max_shear_stress_pa": {
+              "tau_xy": 4987179.400432736,
+              "tau_yz": 9054282.075480666,
+              "tau_xz": 11993588.855058858
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -7005758.773324832,
+              "tau_yz": -6560104.956463337,
+              "tau_xz": -8099411.948134636
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -193217.14869839547,
+              "tau_yz": -54452.32540228453,
+              "tau_xz": 8749.754025065286
+            },
+            "max_abs_shear_stress_pa": 11993588.855058858,
+            "avg_abs_shear_stress_pa": 546930.1899635658,
+            "max_von_mises_pa": 40861120.82140629,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 13200141.378404519,
+            "volume_weighted_avg_von_mises_pa": 13434623.220914543,
+            "free_dof_residual_n": 2.7556950840265262e-11,
+            "independent_internal_force_residual_n": 2.863863422888991e-11,
+            "relative_equilibrium_residual": 9.235387054757713e-14,
+            "free_dof_count": 1716,
+            "constrained_dof_count": 162
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "pressure_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_1_pressure_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "pressure_only",
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 1118,
+              "selected_face_count": 998,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.003977312383296725,
+              "loaded_area_m2": 0.0035644659186032414,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                5.813412949362551e-05,
+                0.008160217874837061,
+                -3.576805508537668
+              ],
+              "net_force_magnitude_n": 3.5768148174654986,
+              "sum_abs_face_force_n": 356.44659186032413,
+              "divergence_theorem_volume_rel_error": 3.2928636707707046e-15
+            }
+          },
+          "summary": {
+            "node_count": 626,
+            "element_count": 1947,
+            "total_volume_m3": 8.745919383873457e-06,
+            "max_displacement_m": 1.3962417482761657e-08,
+            "avg_displacement_m": 5.659108980633225e-09,
+            "rms_displacement_m": 6.678638453777609e-09,
+            "max_normal_stress_pa": {
+              "sigma_xx": 64739.87086268031,
+              "sigma_yy": 76779.69285468789,
+              "sigma_zz": 100332.05532616194
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -127408.6677863012,
+              "sigma_yy": -130411.93611638108,
+              "sigma_zz": -63932.929834044146
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -90494.87824500486,
+              "sigma_yy": -91129.33370396652,
+              "sigma_zz": -9699.997686435967
+            },
+            "max_abs_normal_stress_pa": 130411.93611638108,
+            "avg_abs_normal_stress_pa": 64870.96329974267,
+            "max_shear_stress_pa": {
+              "tau_xy": 42044.04784051113,
+              "tau_yz": 51965.634225893125,
+              "tau_xz": 62090.5963150057
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -58895.38336909122,
+              "tau_yz": -48690.80801676569,
+              "tau_xz": -45046.988324533806
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -1729.1500996082284,
+              "tau_yz": -123.87089006293543,
+              "tau_xz": -4.907783705028206
+            },
+            "max_abs_shear_stress_pa": 62090.5963150057,
+            "avg_abs_shear_stress_pa": 4204.124690544559,
+            "max_von_mises_pa": 180058.25966481422,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 86179.54132118184,
+            "volume_weighted_avg_von_mises_pa": 86274.7715315206,
+            "free_dof_residual_n": 8.148801432212565e-14,
+            "independent_internal_force_residual_n": 8.2906139578892e-14,
+            "relative_equilibrium_residual": 5.31737981732013e-15,
+            "free_dof_count": 1716,
+            "constrained_dof_count": 162
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "combined_thermal_mechanical": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_1_combined_thermal_mechanical.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1175.4698380148786,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "combined_thermal_mechanical",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "SYNTHETIC_ROTOR_TEST_OMEGA_500.0rad_s_NOT_NASA_RPM",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 500.0,
+              "rpm_equivalent": 4774.64829275686,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.06996735507098766,
+              "total_volume_m3": 8.745919383873457e-06,
+              "min_radius_from_axis_m": 0.32428994803848715,
+              "max_radius_from_axis_m": 0.36605553310442007,
+              "max_centrifugal_accel_m_s2": 91513.88327610501,
+              "total_force_vector_n": [
+                0.0,
+                -6.4114703654817795,
+                6025.844605465763
+              ],
+              "total_force_magnitude_n": 6025.84801635198
+            },
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 1118,
+              "selected_face_count": 998,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.003977312383296725,
+              "loaded_area_m2": 0.0035644659186032414,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                5.813412949362551e-05,
+                0.008160217874837061,
+                -3.576805508537668
+              ],
+              "net_force_magnitude_n": 3.5768148174654986,
+              "sum_abs_face_force_n": 356.44659186032413,
+              "divergence_theorem_volume_rel_error": 3.2928636707707046e-15
+            }
+          },
+          "summary": {
+            "node_count": 626,
+            "element_count": 1947,
+            "total_volume_m3": 8.745919383873457e-06,
+            "max_displacement_m": 0.0005276692772710609,
+            "avg_displacement_m": 0.0002357594064367092,
+            "rms_displacement_m": 0.00027934967459128943,
+            "max_normal_stress_pa": {
+              "sigma_xx": 705028100.5790086,
+              "sigma_yy": 1051142167.8704656,
+              "sigma_zz": 1386515631.8094223
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -4105483467.6446795,
+              "sigma_yy": -4344072737.504187,
+              "sigma_zz": -3547082002.058673
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -221337358.6877489,
+              "sigma_yy": -207835340.05830833,
+              "sigma_zz": -33233679.137016114
+            },
+            "max_abs_normal_stress_pa": 4344072737.504187,
+            "avg_abs_normal_stress_pa": 204320989.2917339,
+            "max_shear_stress_pa": {
+              "tau_xy": 1318945118.0592551,
+              "tau_yz": 1145449560.8734806,
+              "tau_xz": 1156158922.815683
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -944300889.5844607,
+              "tau_yz": -1493619436.1698809,
+              "tau_xz": -1442379231.6498458
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 41978929.75198675,
+              "tau_yz": -8088559.466506292,
+              "tau_xz": 1115430.7380506224
+            },
+            "max_abs_shear_stress_pa": 1493619436.1698809,
+            "avg_abs_shear_stress_pa": 74631765.55205771,
+            "max_von_mises_pa": 3332417251.424857,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 380670032.91070616,
+            "volume_weighted_avg_von_mises_pa": 347303796.2203157,
+            "free_dof_residual_n": 3.4515753477276244e-09,
+            "independent_internal_force_residual_n": 3.593565653167916e-09,
+            "relative_equilibrium_residual": 4.106988165339975e-15,
+            "free_dof_count": 1716,
+            "constrained_dof_count": 162
+          },
+          "is_validated_turbine_prediction": false
+        }
+      }
+    },
+    "Stator_2": {
+      "blade_row": "Stator_2",
+      "is_rotor": false,
+      "nasa_cr167955_alloy_status": {
+        "documented_alloy": "Ren\u00e9 150 airfoils brazed to Ren\u00e9 80 bands",
+        "required_constitutive_model": "temperature_dependent_multi_alloy_DS",
+        "is_isotropic_valid": "unverified"
+      },
+      "mesh_valid": true,
+      "node_count": 1929,
+      "element_count": 7090,
+      "hub_constrained_node_count": 156,
+      "closed_surface_hydrostatic_check": {
+        "net_force_magnitude_n": 1.1608618405372127e-14,
+        "relative_force_balance": 1.1057670421553261e-17,
+        "divergence_theorem_volume_rel_error": 3.17379557258735e-15,
+        "internal_faces_loaded": 0
+      },
+      "linear_superposition_check": {
+        "displacement_relative_l2_diff": 2.7091060558195108e-14,
+        "stress_relative_l2_diff": 2.195774767946471e-14
+      },
+      "load_cases": {
+        "thermal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_2_thermal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1181.733302352075,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "thermal_only"
+          },
+          "summary": {
+            "node_count": 1929,
+            "element_count": 7090,
+            "total_volume_m3": 3.6296124999844927e-05,
+            "max_displacement_m": 0.0008576603173479122,
+            "avg_displacement_m": 0.0003579226687383464,
+            "rms_displacement_m": 0.0004222680087593463,
+            "max_normal_stress_pa": {
+              "sigma_xx": 795634753.8428752,
+              "sigma_yy": 423571547.5308911,
+              "sigma_zz": 3232270588.199122
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -5322036079.359125,
+              "sigma_yy": -5938611636.400145,
+              "sigma_zz": -6776833890.483927
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -261368726.61320928,
+              "sigma_yy": -259434161.06153935,
+              "sigma_zz": -105049355.85184343
+            },
+            "max_abs_normal_stress_pa": 6776833890.483927,
+            "avg_abs_normal_stress_pa": 253272464.11125532,
+            "max_shear_stress_pa": {
+              "tau_xy": 1009122426.7840097,
+              "tau_yz": 2675431940.7071247,
+              "tau_xz": 1371609060.6888165
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -2232143590.7205567,
+              "tau_yz": -1636275016.5858612,
+              "tau_xz": -1577246115.3589063
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -54186663.35963409,
+              "tau_yz": -4707661.5531494655,
+              "tau_xz": -2842679.532330569
+            },
+            "max_abs_shear_stress_pa": 2675431940.7071247,
+            "avg_abs_shear_stress_pa": 77436891.97952802,
+            "max_von_mises_pa": 6772787391.211292,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 373093598.6849353,
+            "volume_weighted_avg_von_mises_pa": 336975061.02977693,
+            "free_dof_residual_n": 1.5638748740034747e-08,
+            "independent_internal_force_residual_n": 1.4965967549819915e-08,
+            "relative_equilibrium_residual": 1.0047156681025921e-14,
+            "free_dof_count": 5319,
+            "constrained_dof_count": 468
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "centrifugal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_2_centrifugal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "centrifugal_only",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "STATIONARY_STATOR_VANE_OMEGA_0",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 0.0,
+              "rpm_equivalent": 0.0,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.2903689999987594,
+              "total_volume_m3": 3.6296124999844927e-05,
+              "min_radius_from_axis_m": 0.31484493831070137,
+              "max_radius_from_axis_m": 0.37670749964541295,
+              "max_centrifugal_accel_m_s2": 0.0,
+              "total_force_vector_n": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "total_force_magnitude_n": 0.0
+            }
+          },
+          "summary": {
+            "node_count": 1929,
+            "element_count": 7090,
+            "total_volume_m3": 3.6296124999844927e-05,
+            "max_displacement_m": 0.0,
+            "avg_displacement_m": 0.0,
+            "rms_displacement_m": 0.0,
+            "max_normal_stress_pa": {
+              "sigma_xx": 0.0,
+              "sigma_yy": 0.0,
+              "sigma_zz": 0.0
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": 0.0,
+              "sigma_yy": 0.0,
+              "sigma_zz": 0.0
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": 0.0,
+              "sigma_yy": 0.0,
+              "sigma_zz": 0.0
+            },
+            "max_abs_normal_stress_pa": 0.0,
+            "avg_abs_normal_stress_pa": 0.0,
+            "max_shear_stress_pa": {
+              "tau_xy": 0.0,
+              "tau_yz": 0.0,
+              "tau_xz": 0.0
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": 0.0,
+              "tau_yz": 0.0,
+              "tau_xz": 0.0
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 0.0,
+              "tau_yz": 0.0,
+              "tau_xz": 0.0
+            },
+            "max_abs_shear_stress_pa": 0.0,
+            "avg_abs_shear_stress_pa": 0.0,
+            "max_von_mises_pa": 0.0,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 0.0,
+            "volume_weighted_avg_von_mises_pa": 0.0,
+            "free_dof_residual_n": 0.0,
+            "independent_internal_force_residual_n": 0.0,
+            "relative_equilibrium_residual": 0.0,
+            "free_dof_count": 5319,
+            "constrained_dof_count": 468
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "pressure_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_2_pressure_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "pressure_only",
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 2938,
+              "selected_face_count": 2596,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.010498249597623181,
+              "loaded_area_m2": 0.009293817244192124,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                0.0008631356131454382,
+                -0.53277890660425,
+                15.702040901862173
+              ],
+              "net_force_magnitude_n": 15.711077066581977,
+              "sum_abs_face_force_n": 929.3817244192123,
+              "divergence_theorem_volume_rel_error": 3.17379557258735e-15
+            }
+          },
+          "summary": {
+            "node_count": 1929,
+            "element_count": 7090,
+            "total_volume_m3": 3.6296124999844927e-05,
+            "max_displacement_m": 1.7282262982760475e-07,
+            "avg_displacement_m": 6.223876522791101e-08,
+            "rms_displacement_m": 8.093940357937174e-08,
+            "max_normal_stress_pa": {
+              "sigma_xx": 178841.63913338963,
+              "sigma_yy": 236075.3075743496,
+              "sigma_zz": 838682.6355224389
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -219856.85091966452,
+              "sigma_yy": -154472.15403422367,
+              "sigma_zz": -221357.56394951462
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -88292.06098410115,
+              "sigma_yy": -87563.97368541617,
+              "sigma_zz": 20397.147749590014
+            },
+            "max_abs_normal_stress_pa": 838682.6355224389,
+            "avg_abs_normal_stress_pa": 77206.1241831455,
+            "max_shear_stress_pa": {
+              "tau_xy": 163475.9046455333,
+              "tau_yz": 67811.00038148578,
+              "tau_xz": 93103.48107747406
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -66605.54348065775,
+              "tau_yz": -240465.58204421645,
+              "tau_xz": -133883.4475134804
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 3325.8893111114694,
+              "tau_yz": -8724.543846560562,
+              "tau_xz": -193.81335079192908
+            },
+            "max_abs_shear_stress_pa": 240465.58204421645,
+            "avg_abs_shear_stress_pa": 8214.896568372153,
+            "max_von_mises_pa": 859705.3850170589,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 119562.07928462728,
+            "volume_weighted_avg_von_mises_pa": 114138.67573109258,
+            "free_dof_residual_n": 2.936043692734828e-12,
+            "independent_internal_force_residual_n": 2.8700094188601306e-12,
+            "relative_equilibrium_residual": 1.1262299890446888e-13,
+            "free_dof_count": 5319,
+            "constrained_dof_count": 468
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "combined_thermal_mechanical": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Stator_2_combined_thermal_mechanical.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1181.733302352075,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "combined_thermal_mechanical",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "STATIONARY_STATOR_VANE_OMEGA_0",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 0.0,
+              "rpm_equivalent": 0.0,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.2903689999987594,
+              "total_volume_m3": 3.6296124999844927e-05,
+              "min_radius_from_axis_m": 0.31484493831070137,
+              "max_radius_from_axis_m": 0.37670749964541295,
+              "max_centrifugal_accel_m_s2": 0.0,
+              "total_force_vector_n": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "total_force_magnitude_n": 0.0
+            },
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 2938,
+              "selected_face_count": 2596,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.010498249597623181,
+              "loaded_area_m2": 0.009293817244192124,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                0.0008631356131454382,
+                -0.53277890660425,
+                15.702040901862173
+              ],
+              "net_force_magnitude_n": 15.711077066581977,
+              "sum_abs_face_force_n": 929.3817244192123,
+              "divergence_theorem_volume_rel_error": 3.17379557258735e-15
+            }
+          },
+          "summary": {
+            "node_count": 1929,
+            "element_count": 7090,
+            "total_volume_m3": 3.6296124999844927e-05,
+            "max_displacement_m": 0.0008576751170488485,
+            "avg_displacement_m": 0.0003579353475738246,
+            "rms_displacement_m": 0.0004222844526791668,
+            "max_normal_stress_pa": {
+              "sigma_xx": 795441783.1767969,
+              "sigma_yy": 423453236.3296847,
+              "sigma_zz": 3232344549.399244
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -5322002198.638975,
+              "sigma_yy": -5938528115.149065,
+              "sigma_zz": -6776819942.449042
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -261457018.6741937,
+              "sigma_yy": -259521725.0352247,
+              "sigma_zz": -105028958.70409305
+            },
+            "max_abs_normal_stress_pa": 6776819942.449042,
+            "avg_abs_normal_stress_pa": 253281824.2532831,
+            "max_shear_stress_pa": {
+              "tau_xy": 1009057049.7621578,
+              "tau_yz": 2675191475.1250687,
+              "tau_xz": 1371499791.7560275
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -2231980114.8159056,
+              "tau_yz": -1636231661.3957489,
+              "tau_xz": -1577164584.6260202
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -54183337.470322914,
+              "tau_yz": -4716386.096997123,
+              "tau_xz": -2842873.34568322
+            },
+            "max_abs_shear_stress_pa": 2675191475.1250687,
+            "avg_abs_shear_stress_pa": 77434398.33236258,
+            "max_von_mises_pa": 6772008967.44993,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 373099982.07562876,
+            "volume_weighted_avg_von_mises_pa": 336977737.90709233,
+            "free_dof_residual_n": 1.544386522526086e-08,
+            "independent_internal_force_residual_n": 1.4995355456661813e-08,
+            "relative_equilibrium_residual": 1.0066885769946169e-14,
+            "free_dof_count": 5319,
+            "constrained_dof_count": 468
+          },
+          "is_validated_turbine_prediction": false
+        }
+      }
+    },
+    "Rotor_2": {
+      "blade_row": "Rotor_2",
+      "is_rotor": true,
+      "nasa_cr167955_alloy_status": {
+        "documented_alloy": "Ren\u00e9 150 (cast DS)",
+        "required_constitutive_model": "temperature_dependent_anisotropic_or_DS",
+        "is_isotropic_valid": "unverified"
+      },
+      "mesh_valid": true,
+      "node_count": 988,
+      "element_count": 3065,
+      "hub_constrained_node_count": 90,
+      "closed_surface_hydrostatic_check": {
+        "net_force_magnitude_n": 1.6346993070585055e-14,
+        "relative_force_balance": 2.5929470129850572e-17,
+        "divergence_theorem_volume_rel_error": 2.4332229405718066e-15,
+        "internal_faces_loaded": 0
+      },
+      "linear_superposition_check": {
+        "displacement_relative_l2_diff": 1.3258302289447734e-13,
+        "stress_relative_l2_diff": 2.373942211530708e-14
+      },
+      "load_cases": {
+        "thermal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_2_thermal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1163.277011234976,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "thermal_only"
+          },
+          "summary": {
+            "node_count": 988,
+            "element_count": 3065,
+            "total_volume_m3": 1.3924460979399575e-05,
+            "max_displacement_m": 0.0007852281163783332,
+            "avg_displacement_m": 0.0003332731256741889,
+            "rms_displacement_m": 0.00040479341037820497,
+            "max_normal_stress_pa": {
+              "sigma_xx": 2425040425.6932025,
+              "sigma_yy": 401429009.81959605,
+              "sigma_zz": 2202285925.024599
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -5546737969.4816265,
+              "sigma_yy": -5092492275.620686,
+              "sigma_zz": -4183847235.4304566
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -293987746.5774687,
+              "sigma_yy": -271656684.3023275,
+              "sigma_zz": -174121798.76986927
+            },
+            "max_abs_normal_stress_pa": 5546737969.4816265,
+            "avg_abs_normal_stress_pa": 281242599.0452096,
+            "max_shear_stress_pa": {
+              "tau_xy": 1275610232.5108569,
+              "tau_yz": 1310933344.6516938,
+              "tau_xz": 1480270003.133665
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -705074995.229048,
+              "tau_yz": -1439206428.6153219,
+              "tau_xz": -1233178656.5919766
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 38392569.823553585,
+              "tau_yz": -6105907.036117255,
+              "tau_xz": 5914043.415626083
+            },
+            "max_abs_shear_stress_pa": 1480270003.133665,
+            "avg_abs_shear_stress_pa": 59766040.975669205,
+            "max_von_mises_pa": 4036118462.6205025,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 275189683.08134186,
+            "volume_weighted_avg_von_mises_pa": 257667917.67094868,
+            "free_dof_residual_n": 6.556435945316259e-09,
+            "independent_internal_force_residual_n": 6.673647671133706e-09,
+            "relative_equilibrium_residual": 5.975001010213673e-15,
+            "free_dof_count": 2694,
+            "constrained_dof_count": 270
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "centrifugal_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_2_centrifugal_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "centrifugal_only",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "SYNTHETIC_ROTOR_TEST_OMEGA_500.0rad_s_NOT_NASA_RPM",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 500.0,
+              "rpm_equivalent": 4774.64829275686,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.1113956878351966,
+              "total_volume_m3": 1.3924460979399576e-05,
+              "min_radius_from_axis_m": 0.3110336482055157,
+              "max_radius_from_axis_m": 0.3810742394649342,
+              "max_centrifugal_accel_m_s2": 95268.55986623355,
+              "total_force_vector_n": [
+                0.0,
+                -6.63264404911439,
+                9589.441258385634
+              ],
+              "total_force_magnitude_n": 9589.443552156492
+            }
+          },
+          "summary": {
+            "node_count": 988,
+            "element_count": 3065,
+            "total_volume_m3": 1.3924460979399575e-05,
+            "max_displacement_m": 8.501905306535477e-06,
+            "avg_displacement_m": 4.481587042555784e-06,
+            "rms_displacement_m": 5.200169550827707e-06,
+            "max_normal_stress_pa": {
+              "sigma_xx": 45023787.90850878,
+              "sigma_yy": 40077640.458065316,
+              "sigma_zz": 71849365.74368866
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -30486322.931158364,
+              "sigma_yy": -10106067.423172232,
+              "sigma_zz": -8575011.01132958
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": 1063244.1773794964,
+              "sigma_yy": 882907.4099520291,
+              "sigma_zz": 21807880.191874817
+            },
+            "max_abs_normal_stress_pa": 71849365.74368866,
+            "avg_abs_normal_stress_pa": 8130572.267577552,
+            "max_shear_stress_pa": {
+              "tau_xy": 4113991.793125074,
+              "tau_yz": 11209044.08039308,
+              "tau_xz": 17789233.207742088
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -8052599.343515153,
+              "tau_yz": -14073935.226597609,
+              "tau_xz": -14896230.55850667
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -321365.5583244027,
+              "tau_yz": -10293.000240072892,
+              "tau_xz": -93091.68478646214
+            },
+            "max_abs_shear_stress_pa": 17789233.207742088,
+            "avg_abs_shear_stress_pa": 770976.9267492337,
+            "max_von_mises_pa": 52729737.823164955,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 21265114.83253361,
+            "volume_weighted_avg_von_mises_pa": 21798409.740200307,
+            "free_dof_residual_n": 9.012281833835984e-11,
+            "independent_internal_force_residual_n": 8.989239747866603e-11,
+            "relative_equilibrium_residual": 2.313301398763718e-13,
+            "free_dof_count": 2694,
+            "constrained_dof_count": 270
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "pressure_only": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_2_pressure_only.npz",
+          "temperature_stats_k": {
+            "T_min_k": 300.0,
+            "T_max_k": 300.0,
+            "T_mean_k": 300.0,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 0.0,
+            "delta_T_max_k": 0.0
+          },
+          "load_metadata": {
+            "load_case_name": "pressure_only",
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 1784,
+              "selected_face_count": 1668,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.0063044069117964875,
+              "loaded_area_m2": 0.005907155856478243,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                -0.00018357125514323336,
+                0.014050972092521152,
+                -6.339425696625472
+              ],
+              "net_force_magnitude_n": 6.339441270849546,
+              "sum_abs_face_force_n": 590.7155856478244,
+              "divergence_theorem_volume_rel_error": 2.4332229405718066e-15
+            }
+          },
+          "summary": {
+            "node_count": 988,
+            "element_count": 3065,
+            "total_volume_m3": 1.3924460979399575e-05,
+            "max_displacement_m": 2.5117253613990712e-08,
+            "avg_displacement_m": 7.602921437046983e-09,
+            "rms_displacement_m": 9.423291779168e-09,
+            "max_normal_stress_pa": {
+              "sigma_xx": 135259.8225022317,
+              "sigma_yy": 113528.38214498032,
+              "sigma_zz": 92422.80339402526
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -219189.65373911688,
+              "sigma_yy": -114285.45692611698,
+              "sigma_zz": -68341.84099448612
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -89724.93314336406,
+              "sigma_yy": -90674.38505686504,
+              "sigma_zz": -15261.190816840308
+            },
+            "max_abs_normal_stress_pa": 219189.65373911688,
+            "avg_abs_normal_stress_pa": 65674.14285848632,
+            "max_shear_stress_pa": {
+              "tau_xy": 27003.69409164679,
+              "tau_yz": 56250.503758449646,
+              "tau_xz": 55502.608912031465
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -47236.49210451327,
+              "tau_yz": -55400.135055080085,
+              "tau_xz": -41888.0708594077
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": -1635.2302492819417,
+              "tau_yz": 30.229432853651762,
+              "tau_xz": -397.411519680545
+            },
+            "max_abs_shear_stress_pa": 56250.503758449646,
+            "avg_abs_shear_stress_pa": 3423.5835956155915,
+            "max_von_mises_pa": 165602.82790280806,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 78914.02573035832,
+            "volume_weighted_avg_von_mises_pa": 80287.8669955693,
+            "free_dof_residual_n": 1.4826386714478923e-13,
+            "independent_internal_force_residual_n": 1.4854776734949508e-13,
+            "relative_equilibrium_residual": 7.407206168396279e-15,
+            "free_dof_count": 2694,
+            "constrained_dof_count": 270
+          },
+          "is_validated_turbine_prediction": false
+        },
+        "combined_thermal_mechanical": {
+          "field_archive": "results/stage5_3_thermomechanical/fields/Rotor_2_combined_thermal_mechanical.npz",
+          "temperature_stats_k": {
+            "T_min_k": 870.15,
+            "T_max_k": 1490.0,
+            "T_mean_k": 1163.277011234976,
+            "T_ref_k": 300.0,
+            "delta_T_min_k": 570.15,
+            "delta_T_max_k": 1190.0
+          },
+          "load_metadata": {
+            "load_case_name": "combined_thermal_mechanical",
+            "centrifugal": {
+              "load_type": "centrifugal_body_force",
+              "label": "SYNTHETIC_ROTOR_TEST_OMEGA_500.0rad_s_NOT_NASA_RPM",
+              "is_validated_operating_condition": false,
+              "angular_velocity_rad_s": 500.0,
+              "rpm_equivalent": 4774.64829275686,
+              "axis_direction_unit": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "axis_origin_m": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "density_kg_m3": {
+                "mode": "per_element_or_constant",
+                "min_kg_m3": 8000.0,
+                "max_kg_m3": 8000.0,
+                "mean_kg_m3": 8000.0
+              },
+              "total_mass_kg": 0.1113956878351966,
+              "total_volume_m3": 1.3924460979399576e-05,
+              "min_radius_from_axis_m": 0.3110336482055157,
+              "max_radius_from_axis_m": 0.3810742394649342,
+              "max_centrifugal_accel_m_s2": 95268.55986623355,
+              "total_force_vector_n": [
+                0.0,
+                -6.63264404911439,
+                9589.441258385634
+              ],
+              "total_force_magnitude_n": 9589.443552156492
+            },
+            "pressure": {
+              "load_type": "surface_pressure_traction",
+              "label": "SYNTHETIC_UNIFORM_AIRFOIL_PRESSURE_100kPa_NOT_CFD_PRESSURE",
+              "is_validated_operating_condition": false,
+              "direction": "inward_normal",
+              "face_selector": "normal_alignment",
+              "total_boundary_face_count": 1784,
+              "selected_face_count": 1668,
+              "internal_faces_loaded": 0,
+              "total_boundary_area_m2": 0.0063044069117964875,
+              "loaded_area_m2": 0.005907155856478243,
+              "pressure_summary_pa": {
+                "min_pa": 100000.0,
+                "max_pa": 100000.0,
+                "mean_pa": 100000.0
+              },
+              "net_force_vector_n": [
+                -0.00018357125514323336,
+                0.014050972092521152,
+                -6.339425696625472
+              ],
+              "net_force_magnitude_n": 6.339441270849546,
+              "sum_abs_face_force_n": 590.7155856478244,
+              "divergence_theorem_volume_rel_error": 2.4332229405718066e-15
+            }
+          },
+          "summary": {
+            "node_count": 988,
+            "element_count": 3065,
+            "total_volume_m3": 1.3924460979399575e-05,
+            "max_displacement_m": 0.0007921624330654255,
+            "avg_displacement_m": 0.0003371539321909685,
+            "rms_displacement_m": 0.00040939400937878837,
+            "max_normal_stress_pa": {
+              "sigma_xx": 2394334913.1082644,
+              "sigma_yy": 399854158.6555326,
+              "sigma_zz": 2257811499.404234
+            },
+            "min_normal_stress_pa": {
+              "sigma_xx": -5501578921.750574,
+              "sigma_yy": -5052301106.780432,
+              "sigma_zz": -4185358744.6110234
+            },
+            "avg_normal_stress_pa": {
+              "sigma_xx": -293014227.33323264,
+              "sigma_yy": -270864451.27743214,
+              "sigma_zz": -152329179.76880684
+            },
+            "max_abs_normal_stress_pa": 5501578921.750574,
+            "avg_abs_normal_stress_pa": 282011567.4796182,
+            "max_shear_stress_pa": {
+              "tau_xy": 1268899021.6679976,
+              "tau_yz": 1300349725.3555088,
+              "tau_xz": 1493157927.215458
+            },
+            "min_shear_stress_pa": {
+              "tau_xy": -700933999.7418303,
+              "tau_yz": -1429594187.2889154,
+              "tau_xz": -1229761129.3311992
+            },
+            "avg_shear_stress_pa": {
+              "tau_xy": 38069569.03497958,
+              "tau_yz": -6116169.806923141,
+              "tau_xz": 5820554.319321256
+            },
+            "max_abs_shear_stress_pa": 1493157927.215458,
+            "avg_abs_shear_stress_pa": 59564711.08308162,
+            "max_von_mises_pa": 4036121935.8288674,
+            "min_von_mises_pa": 0.0,
+            "avg_von_mises_pa": 279963759.8995794,
+            "volume_weighted_avg_von_mises_pa": 261949284.18540028,
+            "free_dof_residual_n": 7.64999666693591e-09,
+            "independent_internal_force_residual_n": 7.594875613525408e-09,
+            "relative_equilibrium_residual": 6.799788016911079e-15,
+            "free_dof_count": 2694,
+            "constrained_dof_count": 270
+          },
+          "is_validated_turbine_prediction": false
+        }
+      }
+    }
+  },
+  "synthetic_t_dependent_material_demo_rotor1": {
+    "provenance": {
+      "mesh_source_path": "D:\\agy\\AeroTwin\\results\\stage4_solid_thermal\\meshes_conformal\\Rotor_1_conformal.msh",
+      "gmsh_version": "2.2",
+      "gmsh_file_format": "binary",
+      "coordinate_unit_si": "m",
+      "source_unit": "m",
+      "load_case_name": "rotor1_synthetic_t_dependent_combined_demo",
+      "material_label": "SYNTHETIC_ILLUSTRATIVE_T_DEP_ISOTROPIC_DEMO",
+      "constitutive_model": "small_strain_temperature_dependent_isotropic_P1",
+      "material_table_metadata": {
+        "name": "SYNTHETIC_ILLUSTRATIVE_T_DEP_ISOTROPIC_DEMO",
+        "model_type": "temperature_dependent_isotropic_piecewise_linear",
+        "provenance": "SYNTHETIC_ILLUSTRATIVE_DEMO_TABLE_NOT_RENE150_OR_MA754",
+        "is_validated_alloy_data": false,
+        "extrapolation_policy": "raise",
+        "temperature_range_k": [
+          300.0,
+          1500.0
+        ],
+        "table_points": 4,
+        "temperatures_k": [
+          300.0,
+          700.0,
+          1100.0,
+          1500.0
+        ],
+        "youngs_modulus_pa": [
+          210000000000.0,
+          185000000000.0,
+          160000000000.0,
+          130000000000.0
+        ],
+        "poisson_ratio": [
+          0.28,
+          0.3,
+          0.32,
+          0.34
+        ],
+        "thermal_expansion_per_k": [
+          1e-05,
+          1.25e-05,
+          1.5e-05,
+          1.75e-05
+        ],
+        "density_kg_m3": [
+          8200.0,
+          8100.0,
+          8000.0,
+          7900.0
+        ]
+      },
+      "boundary_condition_label": "illustrative_hub_clamp_bottom_5pct_radial_span",
+      "thermal_case_label": "stage4_scenario3_illustrative_radial_870.15_to_1490K",
+      "is_validated_turbine_prediction": false,
+      "scientific_scope_note": "Numerical P1 isotropic thermoelastic solution for the explicitly supplied inputs only; not a validated NASA EEE rotating-blade stress prediction."
+    },
+    "load_metadata": {
+      "load_case_name": "rotor1_synthetic_t_dependent_combined_demo",
+      "centrifugal": {
+        "load_type": "centrifugal_body_force",
+        "label": "SYNTHETIC_T_DEP_ROTOR1_DEMO",
+        "is_validated_operating_condition": false,
+        "angular_velocity_rad_s": 500.0,
+        "rpm_equivalent": 4774.64829275686,
+        "axis_direction_unit": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "axis_origin_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "density_kg_m3": {
+          "mode": "per_element_or_constant",
+          "min_kg_m3": 7904.286188579538,
+          "max_kg_m3": 8055.951759407556,
+          "mean_kg_m3": 7982.027028254491
+        },
+        "total_mass_kg": 0.06981230526834951,
+        "total_volume_m3": 8.745919383873457e-06,
+        "min_radius_from_axis_m": 0.32428994803848715,
+        "max_radius_from_axis_m": 0.36605553310442007,
+        "max_centrifugal_accel_m_s2": 91513.88327610501,
+        "total_force_vector_n": [
+          0.0,
+          -6.39528101109295,
+          6011.323113061696
+        ],
+        "total_force_magnitude_n": 6011.326514942353
+      },
+      "pressure": {
+        "load_type": "surface_pressure_traction",
+        "label": "SYNTHETIC_T_DEP_ROTOR1_PRESSURE_DEMO",
+        "is_validated_operating_condition": false,
+        "direction": "inward_normal",
+        "face_selector": "normal_alignment",
+        "total_boundary_face_count": 1118,
+        "selected_face_count": 998,
+        "internal_faces_loaded": 0,
+        "total_boundary_area_m2": 0.003977312383296725,
+        "loaded_area_m2": 0.0035644659186032414,
+        "pressure_summary_pa": {
+          "min_pa": 100000.0,
+          "max_pa": 100000.0,
+          "mean_pa": 100000.0
+        },
+        "net_force_vector_n": [
+          5.813412949362551e-05,
+          0.008160217874837061,
+          -3.576805508537668
+        ],
+        "net_force_magnitude_n": 3.5768148174654986,
+        "sum_abs_face_force_n": 356.44659186032413,
+        "divergence_theorem_volume_rel_error": 3.2928636707707046e-15
+      }
+    },
+    "temperature_stats_k": {
+      "T_min_k": 870.15,
+      "T_max_k": 1490.0,
+      "T_mean_k": 1175.4698380148786,
+      "T_ref_k": 300.0,
+      "delta_T_min_k": 570.15,
+      "delta_T_max_k": 1190.0
+    },
+    "summary": {
+      "node_count": 626,
+      "element_count": 1947,
+      "total_volume_m3": 8.745919383873457e-06,
+      "max_displacement_m": 0.0005707115450239108,
+      "avg_displacement_m": 0.00024813384107685854,
+      "rms_displacement_m": 0.0002962460641894288,
+      "max_normal_stress_pa": {
+        "sigma_xx": 639329672.6307178,
+        "sigma_yy": 935392387.0318849,
+        "sigma_zz": 1224094466.27878
+      },
+      "min_normal_stress_pa": {
+        "sigma_xx": -3607787914.4958577,
+        "sigma_yy": -3810801801.215776,
+        "sigma_zz": -3182209150.820784
+      },
+      "avg_normal_stress_pa": {
+        "sigma_xx": -191981568.35240677,
+        "sigma_yy": -180537334.39335123,
+        "sigma_zz": -31091790.58270163
+      },
+      "max_abs_normal_stress_pa": 3810801801.215776,
+      "avg_abs_normal_stress_pa": 177487145.60078484,
+      "max_shear_stress_pa": {
+        "tau_xy": 1128941920.7641492,
+        "tau_yz": 983324380.0652972,
+        "tau_xz": 981593049.074965
+      },
+      "min_shear_stress_pa": {
+        "tau_xy": -804322808.4576496,
+        "tau_yz": -1272334748.0448372,
+        "tau_xz": -1237168982.96958
+      },
+      "avg_shear_stress_pa": {
+        "tau_xy": 35670152.78466399,
+        "tau_yz": -7107268.787791595,
+        "tau_xz": 1090665.0599365763
+      },
+      "max_abs_shear_stress_pa": 1272334748.0448372,
+      "avg_abs_shear_stress_pa": 64134793.32956939,
+      "max_von_mises_pa": 2873121435.003644,
+      "min_von_mises_pa": 0.0,
+      "avg_von_mises_pa": 326366062.78125197,
+      "volume_weighted_avg_von_mises_pa": 299166883.5446222,
+      "free_dof_residual_n": 3.378525315461096e-09,
+      "independent_internal_force_residual_n": 3.2975551117843265e-09,
+      "relative_equilibrium_residual": 4.059553931013537e-15,
+      "free_dof_count": 1716,
+      "constrained_dof_count": 162
+    },
+    "is_validated_turbine_prediction": false
+  }
+}

@@ -127,5 +127,6 @@ cd frontend; npm run build
 - [Deployment Guide (Render + Vercel)](docs/DEPLOYMENT.md)
 - [Stage 5 Thermoelastic Foundation](docs/STAGE5_THERMOELASTIC_FOUNDATION.md)
 - [Stage 5.2 Mesh Integration & Validation](docs/STAGE5_2_MESH_INTEGRATION.md)
+- [Stage 5.3 Advanced Thermo-Mechanical Loading](docs/STAGE5_3_ADVANCED_THERMOMECHANICAL_LOADING.md)
 - [Model Training Plan](MODEL_TRAINING.md)
 - [Progress Log](PROGRESS.md)

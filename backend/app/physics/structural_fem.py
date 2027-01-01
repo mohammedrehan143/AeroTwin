@@ -21,8 +21,16 @@ from app.geometry.gmsh_reader import (
     GmshTetrahedralMesh,
     read_gmsh_tetrahedral_mesh,
 )
+from app.physics.structural_loads import (
+    CentrifugalLoadSpec,
+    PressureLoadSpec,
+    assemble_centrifugal_nodal_forces,
+    assemble_pressure_nodal_forces,
+)
 from app.physics.structural_mechanics import (
     IsotropicMaterial,
+    MaterialModel,
+    TemperatureDependentIsotropicMaterial,
     isotropic_stiffness_matrix,
     von_mises_stress,
 )
@@ -111,11 +119,31 @@ class MeshThermoelasticSimulationResult:
     mesh: GmshTetrahedralMesh
     fem_result: ThermoelasticFEMResult
     summary: StructuralSummary
-    material: IsotropicMaterial
+    material: MaterialModel
     reference_temperature_k: float
     temperature_stats_k: dict[str, float]
     fixed_dofs: dict[int, float]
     provenance: dict[str, Any]
+    load_metadata: dict[str, Any] | None = None
+
+
+def _element_constitutive(
+    material: MaterialModel,
+    element_temp_k: float,
+    reference_temperature_k: float,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Return ``(D_6x6, eps_thermal_6)`` at an element temperature [K]."""
+    if isinstance(material, TemperatureDependentIsotropicMaterial):
+        mat_local = material.evaluate(element_temp_k)
+        eps_scalar = material.integrated_thermal_strain_scalar(
+            element_temp_k, reference_temperature_k
+        )
+    else:
+        mat_local = material
+        eps_scalar = material.thermal_expansion_per_k * (element_temp_k - reference_temperature_k)
+    d_mat = isotropic_stiffness_matrix(mat_local)
+    eps_th = np.array([eps_scalar, eps_scalar, eps_scalar, 0.0, 0.0, 0.0], dtype=np.float64)
+    return d_mat, eps_th
 
 
 def _tetra_kinematics(points: NDArray[np.float64]) -> tuple[float, NDArray[np.float64]]:
@@ -146,7 +174,7 @@ def _tetra_kinematics(points: NDArray[np.float64]) -> tuple[float, NDArray[np.fl
 def solve_thermoelastic_tetra_fem(
     nodes_m: ArrayLike,
     tetrahedra: ArrayLike,
-    material: IsotropicMaterial,
+    material: MaterialModel,
     temperature_k: ArrayLike,
     reference_temperature_k: float,
     fixed_dofs: dict[int, float],
@@ -158,7 +186,7 @@ def solve_thermoelastic_tetra_fem(
     Args:
         nodes_m: (N, 3) node coordinates in metres.
         tetrahedra: (M, 4) zero-based node indices.
-        material: Explicit isotropic, constant-property material definition.
+        material: Explicit constant or temperature-dependent isotropic material.
         temperature_k: Scalar temperature or one temperature per node.
         reference_temperature_k: Stress-free reference temperature in kelvin.
         fixed_dofs: Mapping of global DOF index (3*node + component) to
@@ -173,8 +201,11 @@ def solve_thermoelastic_tetra_fem(
 
     Notes:
         This is a small-strain, isotropic, linear-elastic P1 tetrahedral solver.
-        It does not implement contact, plasticity, creep, temperature-dependent
-        properties, orthotropic MA754, or a validated rotating-blade load case.
+        When ``TemperatureDependentIsotropicMaterial`` is supplied, properties
+        ``E(T_e), nu(T_e)`` are evaluated at each element's mean temperature
+        and thermal strain uses the exact integral of ``alpha(tau)`` from
+        ``T_ref`` to ``T_e``. It does not implement contact, plasticity, creep,
+        or orthotropic MA754.
     """
     nodes = np.asarray(nodes_m, dtype=float)
     elements = np.asarray(tetrahedra, dtype=np.int64)
@@ -221,26 +252,39 @@ def solve_thermoelastic_tetra_fem(
         if body.shape != (len(nodes), 3) or not np.all(np.isfinite(body)):
             raise ValueError("body_force_density_n_m3 must have shape (3,) or (N, 3).")
 
-    d_matrix = isotropic_stiffness_matrix(material)
+    const_d_matrix = (
+        None
+        if isinstance(material, TemperatureDependentIsotropicMaterial)
+        else isotropic_stiffness_matrix(material)
+    )
     rows: list[int] = []
     cols: list[int] = []
     data: list[float] = []
     rhs = forces.reshape(-1).copy()
-    element_kinematics: list[tuple[float, NDArray[np.float64], NDArray[np.int64]]] = []
+    element_kinematics: list[
+        tuple[float, NDArray[np.float64], NDArray[np.int64], NDArray[np.float64], NDArray[np.float64]]
+    ] = []
 
     for element in elements:
         volume, b_matrix = _tetra_kinematics(nodes[element])
         dofs = np.array([3 * int(node) + axis for node in element for axis in range(3)])
-        ke = volume * (b_matrix.T @ d_matrix @ b_matrix)
-        thermal_delta = float(np.mean(temperature[element]) - reference_temperature_k)
-        thermal_strain_vector = np.array(
-            [material.thermal_expansion_per_k * thermal_delta] * 3 + [0.0] * 3
-        )
-        rhs[dofs] += volume * (b_matrix.T @ d_matrix @ thermal_strain_vector)
+        elem_temp = float(np.mean(temperature[element]))
+        if const_d_matrix is None:
+            d_elem, thermal_strain_vector = _element_constitutive(
+                material, elem_temp, reference_temperature_k
+            )
+        else:
+            d_elem = const_d_matrix
+            thermal_delta = elem_temp - reference_temperature_k
+            thermal_strain_vector = np.array(
+                [material.thermal_expansion_per_k * thermal_delta] * 3 + [0.0] * 3
+            )
+        ke = volume * (b_matrix.T @ d_elem @ b_matrix)
+        rhs[dofs] += volume * (b_matrix.T @ d_elem @ thermal_strain_vector)
 
         if body is not None:
             mean_body = np.mean(body[element], axis=0)
-            for local_node, global_node in enumerate(element):
+            for global_node in element:
                 rhs[3 * int(global_node):3 * int(global_node) + 3] += (
                     volume * mean_body / 4.0
                 )
@@ -248,7 +292,7 @@ def solve_thermoelastic_tetra_fem(
         rows.extend(np.repeat(dofs, 12).tolist())
         cols.extend(np.tile(dofs, 12).tolist())
         data.extend(ke.reshape(-1).tolist())
-        element_kinematics.append((volume, b_matrix, dofs))
+        element_kinematics.append((volume, b_matrix, dofs, d_elem, thermal_strain_vector))
 
     stiffness = coo_matrix((data, (rows, cols)), shape=(n_dofs, n_dofs)).tocsr()
     constrained = np.array(sorted(fixed_dofs), dtype=np.int64)
@@ -279,12 +323,10 @@ def solve_thermoelastic_tetra_fem(
     element_strain = np.empty((len(elements), 6), dtype=float)
     element_stress = np.empty_like(element_strain)
     volumes = np.empty(len(elements), dtype=float)
-    for index, (volume, b_matrix, dofs) in enumerate(element_kinematics):
+    for index, (volume, b_matrix, dofs, d_elem, thermal_vec) in enumerate(element_kinematics):
         strain = b_matrix @ displacement[dofs]
-        delta_t = float(np.mean(temperature[elements[index]]) - reference_temperature_k)
-        thermal = np.array([material.thermal_expansion_per_k * delta_t] * 3 + [0.0] * 3)
         element_strain[index] = strain
-        element_stress[index] = d_matrix @ (strain - thermal)
+        element_stress[index] = d_elem @ (strain - thermal_vec)
         volumes[index] = volume
 
     return ThermoelasticFEMResult(
@@ -385,7 +427,7 @@ def compute_element_force_decomposition(
     tetrahedra: ArrayLike,
     element_stress_pa: ArrayLike,
     *,
-    material: IsotropicMaterial | None = None,
+    material: MaterialModel | None = None,
     temperature_k: ArrayLike | None = None,
     reference_temperature_k: float | None = None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -401,12 +443,13 @@ def compute_element_force_decomposition(
     if stress.shape != (len(elements), 6):
         raise ValueError("element_stress_pa must have shape (M, 6).")
 
-    d_matrix: NDArray[np.float64] | None = None
     temp_arr: NDArray[np.float64] | None = None
+    const_d_matrix: NDArray[np.float64] | None = None
     if material is not None and temperature_k is not None and reference_temperature_k is not None:
-        d_matrix = isotropic_stiffness_matrix(material)
         t_raw = np.asarray(temperature_k, dtype=np.float64)
         temp_arr = np.full(len(nodes), float(t_raw)) if t_raw.ndim == 0 else t_raw
+        if not isinstance(material, TemperatureDependentIsotropicMaterial):
+            const_d_matrix = isotropic_stiffness_matrix(material)
 
     f_int = np.zeros(3 * len(nodes), dtype=np.float64)
     f_th = np.zeros(3 * len(nodes), dtype=np.float64)
@@ -414,13 +457,21 @@ def compute_element_force_decomposition(
         volume, b_matrix = _tetra_kinematics(nodes[element])
         dofs = np.array([3 * int(node) + axis for node in element for axis in range(3)])
         f_int[dofs] += volume * (b_matrix.T @ stress[elem_idx])
-        if d_matrix is not None and temp_arr is not None and reference_temperature_k is not None:
-            delta_t = float(np.mean(temp_arr[element]) - reference_temperature_k)
-            eps_th = np.array(
-                [material.thermal_expansion_per_k * delta_t] * 3 + [0.0] * 3,
-                dtype=np.float64,
-            )
-            f_th[dofs] += volume * (b_matrix.T @ (d_matrix @ eps_th))
+        if material is not None and temp_arr is not None and reference_temperature_k is not None:
+            elem_temp = float(np.mean(temp_arr[element]))
+            if isinstance(material, TemperatureDependentIsotropicMaterial):
+                d_elem, eps_th = _element_constitutive(
+                    material, elem_temp, reference_temperature_k
+                )
+            else:
+                assert const_d_matrix is not None
+                d_elem = const_d_matrix
+                delta_t = elem_temp - reference_temperature_k
+                eps_th = np.array(
+                    [material.thermal_expansion_per_k * delta_t] * 3 + [0.0] * 3,
+                    dtype=np.float64,
+                )
+            f_th[dofs] += volume * (b_matrix.T @ (d_elem @ eps_th))
     return f_int.reshape(-1, 3), f_th.reshape(-1, 3)
 
 
@@ -467,7 +518,7 @@ def summarize_fem_result(
     fem_result: ThermoelasticFEMResult,
     fixed_dofs: dict[int, float],
     *,
-    material: IsotropicMaterial | None = None,
+    material: MaterialModel | None = None,
     temperature_k: ArrayLike | None = None,
     reference_temperature_k: float | None = None,
     nodal_forces_n: ArrayLike | None = None,
@@ -556,23 +607,27 @@ def summarize_fem_result(
 def solve_thermoelastic_mesh(
     mesh: GmshTetrahedralMesh | str | Path,
     *,
-    material: IsotropicMaterial,
+    material: MaterialModel,
     temperature_k: ArrayLike,
     reference_temperature_k: float,
     fixed_dofs: dict[int, float],
     nodal_forces_n: ArrayLike | None = None,
     body_force_density_n_m3: ArrayLike | None = None,
+    centrifugal_load: CentrifugalLoadSpec | None = None,
+    pressure_load: PressureLoadSpec | None = None,
     source_unit: str = "m",
     allow_binary_v2: bool = True,
     material_label: str = "unspecified_explicit_isotropic_material",
     boundary_condition_label: str = "unspecified_explicit_fixed_dofs",
     thermal_case_label: str = "unspecified_explicit_temperature_field",
+    load_case_name: str = "unspecified_load_case",
 ) -> MeshThermoelasticSimulationResult:
     """Connect a validated Gmsh tetrahedral mesh to the P1 thermoelastic FEM solver.
 
-    All material properties, temperatures, reference temperature, and mechanical
-    boundary conditions must be provided explicitly by the caller; none are
-    invented or silently defaulted.
+    Supports constant or temperature-dependent isotropic materials, thermal
+    eigenstrain, nodal forces, body forces, centrifugal rotational body forces,
+    and exterior boundary-face surface pressure tractions. All physical inputs
+    must be provided explicitly by the caller.
     """
     if isinstance(mesh, GmshTetrahedralMesh):
         loaded_mesh = mesh
@@ -595,6 +650,46 @@ def solve_thermoelastic_mesh(
     else:
         temp_full = temp_arr
 
+    combined_forces = np.zeros((len(loaded_mesh.nodes_m), 3), dtype=np.float64)
+    has_nodal_forces = False
+    if nodal_forces_n is not None:
+        supplied_f = np.asarray(nodal_forces_n, dtype=np.float64)
+        if supplied_f.shape != combined_forces.shape or not np.all(np.isfinite(supplied_f)):
+            raise ValueError("nodal_forces_n must be finite with shape (N, 3).")
+        combined_forces += supplied_f
+        has_nodal_forces = True
+
+    load_metadata: dict[str, Any] = {"load_case_name": load_case_name}
+    if centrifugal_load is not None:
+        elem_rho_override: NDArray[np.float64] | None = None
+        if (
+            centrifugal_load.density_kg_m3 is None
+            and isinstance(material, TemperatureDependentIsotropicMaterial)
+        ):
+            elem_temps = np.mean(temp_full[loaded_mesh.tetrahedra], axis=1)
+            elem_rho_override = material.density_at(elem_temps)
+        f_cf, cf_meta = assemble_centrifugal_nodal_forces(
+            loaded_mesh.nodes_m,
+            loaded_mesh.tetrahedra,
+            centrifugal_load,
+            element_density_kg_m3=elem_rho_override,
+        )
+        combined_forces += f_cf
+        load_metadata["centrifugal"] = cf_meta
+        has_nodal_forces = True
+
+    if pressure_load is not None:
+        f_p, p_meta = assemble_pressure_nodal_forces(
+            loaded_mesh.nodes_m,
+            loaded_mesh.tetrahedra,
+            pressure_load,
+        )
+        combined_forces += f_p
+        load_metadata["pressure"] = p_meta
+        has_nodal_forces = True
+
+    effective_nodal_forces = combined_forces if has_nodal_forces else None
+
     fem_result = solve_thermoelastic_tetra_fem(
         nodes_m=loaded_mesh.nodes_m,
         tetrahedra=loaded_mesh.tetrahedra,
@@ -602,7 +697,7 @@ def solve_thermoelastic_mesh(
         temperature_k=temp_full,
         reference_temperature_k=reference_temperature_k,
         fixed_dofs=fixed_dofs,
-        nodal_forces_n=nodal_forces_n,
+        nodal_forces_n=effective_nodal_forces,
         body_force_density_n_m3=body_force_density_n_m3,
     )
 
@@ -614,7 +709,7 @@ def solve_thermoelastic_mesh(
         material=material,
         temperature_k=temp_full,
         reference_temperature_k=reference_temperature_k,
-        nodal_forces_n=nodal_forces_n,
+        nodal_forces_n=effective_nodal_forces,
         body_force_density_n_m3=body_force_density_n_m3,
     )
 
@@ -627,14 +722,23 @@ def solve_thermoelastic_mesh(
         "delta_T_max_k": float(temp_full.max() - reference_temperature_k),
     }
 
-    provenance = {
+    if isinstance(material, TemperatureDependentIsotropicMaterial):
+        constitutive_name = "small_strain_temperature_dependent_isotropic_P1"
+        mat_meta: dict[str, Any] | None = material.to_metadata_dict()
+    else:
+        constitutive_name = "small_strain_isotropic_linear_thermoelastic_P1"
+        mat_meta = None
+
+    provenance: dict[str, Any] = {
         "mesh_source_path": loaded_mesh.source_path,
         "gmsh_version": loaded_mesh.gmsh_version,
         "gmsh_file_format": loaded_mesh.file_format,
         "coordinate_unit_si": "m",
         "source_unit": loaded_mesh.source_unit,
+        "load_case_name": load_case_name,
         "material_label": material_label,
-        "constitutive_model": "small_strain_isotropic_linear_thermoelastic_P1",
+        "constitutive_model": constitutive_name,
+        "material_table_metadata": mat_meta,
         "boundary_condition_label": boundary_condition_label,
         "thermal_case_label": thermal_case_label,
         "is_validated_turbine_prediction": False,
@@ -653,4 +757,5 @@ def solve_thermoelastic_mesh(
         temperature_stats_k=temp_stats,
         fixed_dofs={int(k): float(v) for k, v in fixed_dofs.items()},
         provenance=provenance,
+        load_metadata=load_metadata,
     )

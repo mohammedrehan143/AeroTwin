@@ -21,7 +21,17 @@ from app.physics.structural_fem import (
     build_plane_fixed_dofs,
     solve_thermoelastic_mesh,
 )
-from app.physics.structural_mechanics import IsotropicMaterial, von_mises_stress
+from app.physics.structural_loads import (
+    CentrifugalLoadSpec,
+    PressureLoadSpec,
+    assemble_centrifugal_nodal_forces,
+    assemble_pressure_nodal_forces,
+)
+from app.physics.structural_mechanics import (
+    IsotropicMaterial,
+    TemperatureDependentIsotropicMaterial,
+    von_mises_stress,
+)
 
 
 @dataclass(frozen=True)
@@ -696,4 +706,452 @@ def run_pure_bending_refinement_study(
         },
         "levels": results,
         "observed_convergence_rates": rates,
+    }
+
+
+def run_centrifugal_bar_refinement_study(
+    *,
+    youngs_modulus_pa: float = 200.0e9,
+    density_kg_m3: float = 8000.0,
+    angular_velocity_rad_s: float = 500.0,
+    r_inner_m: float = 0.30,
+    length_x_m: float = 0.10,
+    width_y_m: float = 0.02,
+    height_z_m: float = 0.02,
+    levels: tuple[tuple[str, int, int, int], ...] = (
+        ("coarse", 4, 2, 1),
+        ("medium", 8, 4, 2),
+        ("fine", 16, 8, 4),
+    ),
+    gmsh_version: Literal["2.2", "4.1"] = "4.1",
+) -> dict[str, Any]:
+    """Benchmark D: exact 3D spinning bar under centrifugal body force (nu = 0).
+
+    For a bar spanning ``x in [R_0, R_0 + L]``, ``y in [-W/2, +W/2]``,
+    ``z in [0, H]`` rotating about the z-axis through the origin with ``nu = 0``,
+    the exact 3D continuum elasticity solution is:
+      u_x(x) = (rho * omega^2 / (2 E)) * (R_out^2 * (x - R_0) - (x^3 - R_0^3) / 3)
+      u_y(y) = (rho * omega^2 / (2 E)) * ((W/2)^2 * y - y^3 / 3)
+      u_z = 0
+      sigma_xx(x) = (rho * omega^2 / 2) * (R_out^2 - x^2)
+      sigma_yy(y) = (rho * omega^2 / 2) * ((W/2)^2 - y^2)
+      sigma_zz = tau_xy = tau_yz = tau_xz = 0
+    where ``R_out = R_0 + L`` and ``ny`` is even so ``y = 0`` is a mesh plane.
+    """
+    mat = IsotropicMaterial(
+        youngs_modulus_pa=youngs_modulus_pa,
+        poisson_ratio=0.0,
+        thermal_expansion_per_k=0.0,
+    )
+    r_out = r_inner_m + length_x_m
+    half_w = 0.5 * width_y_m
+    tol = 1e-12
+    results: list[dict[str, Any]] = []
+    force_checks: list[dict[str, float]] = []
+
+    for level_name, nx, ny, nz in levels:
+        if ny % 2 != 0:
+            raise ValueError("ny must be even so y = 0 lies on a mesh plane.")
+        bar_local = generate_structured_bar_tet_mesh(length_x_m, width_y_m, height_z_m, nx, ny, nz)
+        shifted_nodes = bar_local.nodes_m.copy()
+        shifted_nodes[:, 0] += r_inner_m
+        # Center y around the z rotation axis so centroid lies on y = 0 (exact F_y = 0).
+        shifted_nodes[:, 1] -= half_w
+        bar = StructuredBarMesh(
+            nodes_m=shifted_nodes,
+            tetrahedra=bar_local.tetrahedra,
+            length_x_m=length_x_m,
+            width_y_m=width_y_m,
+            height_z_m=height_z_m,
+            nx=nx,
+            ny=ny,
+            nz=nz,
+            characteristic_h_m=bar_local.characteristic_h_m,
+        )
+        raw = serialize_bar_mesh_to_gmsh_ascii(bar, version=gmsh_version)
+        gmsh_mesh = parse_gmsh_bytes(
+            raw,
+            source_unit="m",
+            allow_binary_v2=False,
+            source_path=f"in_memory_centrifugal_{level_name}_v{gmsh_version}.msh",
+        )
+
+        spec = CentrifugalLoadSpec(
+            angular_velocity_rad_s=angular_velocity_rad_s,
+            axis_direction=(0.0, 0.0, 1.0),
+            axis_origin_m=(0.0, 0.0, 0.0),
+            density_kg_m3=density_kg_m3,
+            label="analytical_spinning_bar_benchmark",
+        )
+        _, cf_meta = assemble_centrifugal_nodal_forces(
+            gmsh_mesh.nodes_m, gmsh_mesh.tetrahedra, spec
+        )
+        vol_exact = length_x_m * width_y_m * height_z_m
+        r_centroid = r_inner_m + 0.5 * length_x_m
+        exact_total_fx = density_kg_m3 * vol_exact * (angular_velocity_rad_s ** 2) * r_centroid
+        force_rel_err = abs(cf_meta["total_force_vector_n"][0] - exact_total_fx) / max(exact_total_fx, 1e-30)
+        force_checks.append(
+            {
+                "mesh_level": level_name,
+                "exact_total_fx_n": exact_total_fx,
+                "assembled_total_fx_n": float(cf_meta["total_force_vector_n"][0]),
+                "relative_total_force_error": float(force_rel_err),
+                "transverse_force_residual_n": float(
+                    np.hypot(cf_meta["total_force_vector_n"][1], cf_meta["total_force_vector_n"][2])
+                ),
+            }
+        )
+
+        fixed: dict[int, float] = {}
+        fixed.update(
+            build_plane_fixed_dofs(
+                gmsh_mesh.nodes_m, axis=0, coordinate_m=r_inner_m, tolerance_m=tol, dof_axes=(0,)
+            )
+        )
+        fixed.update(
+            build_plane_fixed_dofs(
+                gmsh_mesh.nodes_m, axis=1, coordinate_m=0.0, tolerance_m=tol, dof_axes=(1,)
+            )
+        )
+        fixed.update(
+            build_plane_fixed_dofs(
+                gmsh_mesh.nodes_m, axis=2, coordinate_m=0.0, tolerance_m=tol, dof_axes=(2,)
+            )
+        )
+
+        sim = solve_thermoelastic_mesh(
+            gmsh_mesh,
+            material=mat,
+            temperature_k=300.0,
+            reference_temperature_k=300.0,
+            fixed_dofs=fixed,
+            centrifugal_load=spec,
+            material_label="synthetic_analytical_benchmark_nu0",
+            boundary_condition_label="symmetry_rollers_xR0_y0_z0",
+            thermal_case_label="isothermal_300K",
+            load_case_name=f"centrifugal_bar_{level_name}",
+        )
+
+        def exact_disp_fn(pts: NDArray[np.float64]) -> NDArray[np.float64]:
+            px = pts[:, 0]
+            py = pts[:, 1]
+            factor = density_kg_m3 * (angular_velocity_rad_s ** 2) / (2.0 * youngs_modulus_pa)
+            ux = factor * ((r_out ** 2) * (px - r_inner_m) - (px ** 3 - r_inner_m ** 3) / 3.0)
+            uy = factor * ((half_w ** 2) * py - (py ** 3) / 3.0)
+            return np.column_stack([ux, uy, np.zeros_like(px)])
+
+        exact_disp = exact_disp_fn(gmsh_mesh.nodes_m)
+        cx = gmsh_mesh.nodes_m[gmsh_mesh.tetrahedra, 0].mean(axis=1)
+        cy = gmsh_mesh.nodes_m[gmsh_mesh.tetrahedra, 1].mean(axis=1)
+        exact_stress = np.zeros((len(gmsh_mesh.tetrahedra), 6), dtype=np.float64)
+        exact_stress[:, 0] = 0.5 * density_kg_m3 * (angular_velocity_rad_s ** 2) * (r_out ** 2 - cx ** 2)
+        exact_stress[:, 1] = 0.5 * density_kg_m3 * (angular_velocity_rad_s ** 2) * (half_w ** 2 - cy ** 2)
+
+        results.append(
+            _compare_to_analytical(
+                name="centrifugal_spinning_bar",
+                level=level_name,
+                mesh=bar,
+                fem_disp_m=sim.fem_result.displacement_m,
+                exact_disp_m=exact_disp,
+                exact_disp_fn=exact_disp_fn,
+                fem_stress_pa=sim.fem_result.element_stress_pa,
+                exact_stress_pa=exact_stress,
+                element_volumes_m3=sim.fem_result.element_volume_m3,
+                free_dof_residual_n=sim.summary.free_dof_residual_n,
+                independent_internal_force_residual_n=sim.summary.independent_internal_force_residual_n,
+                relative_equilibrium_residual=sim.summary.relative_equilibrium_residual,
+            )
+        )
+
+    rates: list[dict[str, Any]] = []
+    for coarse, fine in zip(results[:-1], results[1:]):
+        rates.append(
+            {
+                "pair": f"{coarse['mesh_level']}_to_{fine['mesh_level']}",
+                "h_ratio": coarse["characteristic_h_m"] / fine["characteristic_h_m"],
+                "displacement_l2_order": _convergence_rate(
+                    coarse["displacement_relative_l2_error"],
+                    fine["displacement_relative_l2_error"],
+                    coarse["characteristic_h_m"],
+                    fine["characteristic_h_m"],
+                ),
+                "displacement_continuous_l2_order": _convergence_rate(
+                    coarse["displacement_continuous_relative_l2_error"],
+                    fine["displacement_continuous_relative_l2_error"],
+                    coarse["characteristic_h_m"],
+                    fine["characteristic_h_m"],
+                ),
+                "stress_l2_order": _convergence_rate(
+                    coarse["stress_relative_l2_error"],
+                    fine["stress_relative_l2_error"],
+                    coarse["characteristic_h_m"],
+                    fine["characteristic_h_m"],
+                ),
+                "von_mises_l2_order": _convergence_rate(
+                    coarse["von_mises_relative_l2_error"],
+                    fine["von_mises_relative_l2_error"],
+                    coarse["characteristic_h_m"],
+                    fine["characteristic_h_m"],
+                ),
+            }
+        )
+
+    return {
+        "benchmark": "centrifugal_spinning_bar",
+        "gmsh_ascii_version_roundtrip": gmsh_version,
+        "parameters": {
+            "youngs_modulus_pa": youngs_modulus_pa,
+            "poisson_ratio": 0.0,
+            "density_kg_m3": density_kg_m3,
+            "angular_velocity_rad_s": angular_velocity_rad_s,
+            "r_inner_m": r_inner_m,
+            "r_outer_m": r_out,
+            "length_x_m": length_x_m,
+            "width_y_m": width_y_m,
+            "height_z_m": height_z_m,
+        },
+        "total_force_checks": force_checks,
+        "levels": results,
+        "observed_convergence_rates": rates,
+    }
+
+
+def run_pressure_validation_benchmarks(
+    *,
+    material: IsotropicMaterial,
+    pressure_pa: float = 2.0e6,
+    length_x_m: float = 0.08,
+    width_y_m: float = 0.02,
+    height_z_m: float = 0.02,
+) -> dict[str, Any]:
+    """Benchmark E: exact hydrostatic all-boundary pressure and one-sided compression."""
+    bar = generate_structured_bar_tet_mesh(length_x_m, width_y_m, height_z_m, 4, 2, 2)
+    gmsh_mesh = parse_gmsh_bytes(
+        serialize_bar_mesh_to_gmsh_ascii(bar, version="2.2"),
+        allow_binary_v2=False,
+        source_path="in_memory_pressure_validation.msh",
+    )
+    tol = 1e-12
+    e_mod, nu = material.youngs_modulus_pa, material.poisson_ratio
+
+    # E1: Uniform inward pressure on ALL exterior boundary faces (closed surface -> net F == 0).
+    p_all = PressureLoadSpec(
+        pressure_pa=pressure_pa,
+        direction="inward_normal",
+        face_selector="all_boundary",
+        label="hydrostatic_all_boundary_benchmark",
+    )
+    _, p_all_meta = assemble_pressure_nodal_forces(gmsh_mesh.nodes_m, gmsh_mesh.tetrahedra, p_all)
+
+    fixed_hydro: dict[int, float] = {}
+    fixed_hydro.update(
+        build_plane_fixed_dofs(gmsh_mesh.nodes_m, axis=0, coordinate_m=0.0, tolerance_m=tol, dof_axes=(0,))
+    )
+    fixed_hydro.update(
+        build_plane_fixed_dofs(gmsh_mesh.nodes_m, axis=1, coordinate_m=0.0, tolerance_m=tol, dof_axes=(1,))
+    )
+    fixed_hydro.update(
+        build_plane_fixed_dofs(gmsh_mesh.nodes_m, axis=2, coordinate_m=0.0, tolerance_m=tol, dof_axes=(2,))
+    )
+    sim_hydro = solve_thermoelastic_mesh(
+        gmsh_mesh,
+        material=material,
+        temperature_k=300.0,
+        reference_temperature_k=300.0,
+        fixed_dofs=fixed_hydro,
+        pressure_load=p_all,
+        material_label="synthetic_analytical_benchmark_material",
+        boundary_condition_label="symmetry_rollers_x0_y0_z0",
+        thermal_case_label="isothermal_300K",
+        load_case_name="hydrostatic_pressure_patch_test",
+    )
+
+    hydro_strain = -pressure_pa * (1.0 - 2.0 * nu) / e_mod
+
+    def exact_hydro_u(pts: NDArray[np.float64]) -> NDArray[np.float64]:
+        return hydro_strain * pts
+
+    exact_hydro_stress = np.zeros((len(gmsh_mesh.tetrahedra), 6), dtype=np.float64)
+    exact_hydro_stress[:, :3] = -pressure_pa
+    hydro_cmp = _compare_to_analytical(
+        name="hydrostatic_all_boundary_pressure",
+        level="single",
+        mesh=bar,
+        fem_disp_m=sim_hydro.fem_result.displacement_m,
+        exact_disp_m=exact_hydro_u(gmsh_mesh.nodes_m),
+        exact_disp_fn=exact_hydro_u,
+        fem_stress_pa=sim_hydro.fem_result.element_stress_pa,
+        exact_stress_pa=exact_hydro_stress,
+        element_volumes_m3=sim_hydro.fem_result.element_volume_m3,
+        free_dof_residual_n=sim_hydro.summary.free_dof_residual_n,
+        independent_internal_force_residual_n=sim_hydro.summary.independent_internal_force_residual_n,
+        relative_equilibrium_residual=sim_hydro.summary.relative_equilibrium_residual,
+    )
+    hydro_cmp["closed_surface_net_force_n"] = float(p_all_meta["net_force_magnitude_n"])
+    hydro_cmp["closed_surface_force_balance_rel"] = float(
+        p_all_meta["net_force_magnitude_n"] / max(p_all_meta["sum_abs_face_force_n"], 1e-30)
+    )
+    hydro_cmp["divergence_theorem_volume_rel_error"] = float(
+        p_all_meta["divergence_theorem_volume_rel_error"]
+    )
+    hydro_cmp["max_von_mises_pa"] = sim_hydro.summary.max_von_mises_pa
+
+    # E2: Uniform inward pressure on x == L face only -> exact uniaxial compression sigma_xx = -p.
+    p_end = PressureLoadSpec(
+        pressure_pa=pressure_pa,
+        direction="inward_normal",
+        face_selector="coordinate_band",
+        coord_axis=0,
+        coord_min_m=length_x_m - 1e-6,
+        coord_max_m=length_x_m + 1e-6,
+        label="end_face_compression_benchmark",
+    )
+    _, p_end_meta = assemble_pressure_nodal_forces(gmsh_mesh.nodes_m, gmsh_mesh.tetrahedra, p_end)
+    sim_end = solve_thermoelastic_mesh(
+        gmsh_mesh,
+        material=material,
+        temperature_k=300.0,
+        reference_temperature_k=300.0,
+        fixed_dofs=fixed_hydro,
+        pressure_load=p_end,
+        material_label="synthetic_analytical_benchmark_material",
+        boundary_condition_label="symmetry_rollers_x0_y0_z0",
+        thermal_case_label="isothermal_300K",
+        load_case_name="one_sided_pressure_compression",
+    )
+
+    def exact_comp_u(pts: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.column_stack(
+            [
+                (-pressure_pa / e_mod) * pts[:, 0],
+                (nu * pressure_pa / e_mod) * pts[:, 1],
+                (nu * pressure_pa / e_mod) * pts[:, 2],
+            ]
+        )
+
+    exact_comp_stress = np.zeros((len(gmsh_mesh.tetrahedra), 6), dtype=np.float64)
+    exact_comp_stress[:, 0] = -pressure_pa
+    comp_cmp = _compare_to_analytical(
+        name="one_sided_face_pressure_compression",
+        level="single",
+        mesh=bar,
+        fem_disp_m=sim_end.fem_result.displacement_m,
+        exact_disp_m=exact_comp_u(gmsh_mesh.nodes_m),
+        exact_disp_fn=exact_comp_u,
+        fem_stress_pa=sim_end.fem_result.element_stress_pa,
+        exact_stress_pa=exact_comp_stress,
+        element_volumes_m3=sim_end.fem_result.element_volume_m3,
+        free_dof_residual_n=sim_end.summary.free_dof_residual_n,
+        independent_internal_force_residual_n=sim_end.summary.independent_internal_force_residual_n,
+        relative_equilibrium_residual=sim_end.summary.relative_equilibrium_residual,
+    )
+    exact_end_fx = -pressure_pa * width_y_m * height_z_m
+    comp_cmp["exact_net_fx_n"] = float(exact_end_fx)
+    comp_cmp["assembled_net_fx_n"] = float(p_end_meta["net_force_vector_n"][0])
+    comp_cmp["net_force_rel_error"] = float(
+        abs(p_end_meta["net_force_vector_n"][0] - exact_end_fx) / max(abs(exact_end_fx), 1e-30)
+    )
+    comp_cmp["internal_faces_loaded"] = int(p_end_meta["internal_faces_loaded"])
+
+    return {
+        "hydrostatic_all_boundary": hydro_cmp,
+        "one_sided_end_compression": comp_cmp,
+    }
+
+
+def run_temperature_dependent_material_benchmark() -> dict[str, Any]:
+    """Benchmark F: exact T-dependent isotropic constitutive & free-expansion checks.
+
+    Uses a synthetic linear table (NOT René 150 or MA754 data) where both exact
+    integral thermal strain ``int alpha(tau) dtau`` and exact constrained
+    hydrostatic stress ``-E(T)/(1-2 nu(T)) * eps_th(T)`` are known in closed form.
+    """
+    mat = TemperatureDependentIsotropicMaterial(
+        temperatures_k=np.array([300.0, 700.0, 1100.0]),
+        youngs_modulus_pa=np.array([210.0e9, 180.0e9, 150.0e9]),
+        poisson_ratio=np.array([0.28, 0.30, 0.32]),
+        thermal_expansion_per_k=np.array([10.0e-6, 14.0e-6, 18.0e-6]),
+        density_kg_m3=np.array([8200.0, 8100.0, 8000.0]),
+        name="synthetic_t_dependent_verification_table",
+        provenance="SYNTHETIC_ANALYTICAL_TEST_TABLE_NOT_NASA_ALLOY",
+        is_validated_alloy_data=False,
+    )
+    bar = generate_structured_bar_tet_mesh(0.05, 0.02, 0.02, 2, 1, 1)
+    gmsh_mesh = parse_gmsh_bytes(
+        serialize_bar_mesh_to_gmsh_ascii(bar, version="2.2"),
+        allow_binary_v2=False,
+        source_path="in_memory_t_dep_benchmark.msh",
+    )
+    t_ref = 300.0
+    t_eval = 900.0  # Midpoint between 700 and 1100 K -> exact values known by hand.
+
+    # Analytical exact values at T = 900 K:
+    e_exact = 165.0e9
+    nu_exact = 0.31
+    rho_exact = 8050.0
+    # int_300^700 (10e-6..14e-6) = 12e-6 * 400 = 4.8e-3
+    # int_700^900 (14e-6..16e-6) = 15e-6 * 200 = 3.0e-3 -> total = 7.8e-3
+    eps_th_exact = 7.8e-3
+    sig_constrained_exact = -e_exact * eps_th_exact / (1.0 - 2.0 * nu_exact)
+
+    fixed_all = {dof: 0.0 for dof in range(3 * len(gmsh_mesh.nodes_m))}
+    sim_constrained = solve_thermoelastic_mesh(
+        gmsh_mesh,
+        material=mat,
+        temperature_k=t_eval,
+        reference_temperature_k=t_ref,
+        fixed_dofs=fixed_all,
+        material_label="synthetic_t_dependent_verification_table",
+        boundary_condition_label="fully_constrained_all_dofs",
+        thermal_case_label="uniform_900K_ref_300K",
+        load_case_name="t_dependent_constrained_heating",
+    )
+    s_fem = sim_constrained.fem_result.element_stress_pa
+    normal_err = float(np.abs(s_fem[:, :3] - sig_constrained_exact).max())
+    shear_err = float(np.abs(s_fem[:, 3:]).max())
+
+    # Unconstrained uniform heating at 900 K via 3 non-collinear anchor nodes.
+    p0 = gmsh_mesh.nodes_m[0]
+    n1 = int(np.argmax(np.linalg.norm(gmsh_mesh.nodes_m - p0, axis=1)))
+    e1 = (gmsh_mesh.nodes_m[n1] - p0) / np.linalg.norm(gmsh_mesh.nodes_m[n1] - p0)
+    n2 = int(np.argmax(np.linalg.norm(np.cross(gmsh_mesh.nodes_m - p0, e1), axis=1)))
+    fixed_free = {
+        3 * idx + ax: float(eps_th_exact * (gmsh_mesh.nodes_m[idx, ax] - p0[ax]))
+        for idx in (0, n1, n2)
+        for ax in (0, 1, 2)
+    }
+    sim_free = solve_thermoelastic_mesh(
+        gmsh_mesh,
+        material=mat,
+        temperature_k=t_eval,
+        reference_temperature_k=t_ref,
+        fixed_dofs=fixed_free,
+        material_label="synthetic_t_dependent_verification_table",
+        boundary_condition_label="exact_free_expansion_3_node_anchor",
+        thermal_case_label="uniform_900K_ref_300K",
+        load_case_name="t_dependent_free_expansion",
+    )
+    exact_free_disp = eps_th_exact * (gmsh_mesh.nodes_m - p0)
+    free_disp_err = float(np.linalg.norm(sim_free.fem_result.displacement_m - exact_free_disp, axis=1).max())
+
+    return {
+        "T_ref_k": t_ref,
+        "T_eval_k": t_eval,
+        "exact_E_pa": e_exact,
+        "interpolated_E_pa": float(mat.evaluate(t_eval).youngs_modulus_pa),
+        "exact_nu": nu_exact,
+        "interpolated_nu": float(mat.evaluate(t_eval).poisson_ratio),
+        "exact_rho_kg_m3": rho_exact,
+        "interpolated_rho_kg_m3": float(mat.density_at(t_eval)),
+        "exact_integrated_thermal_strain": eps_th_exact,
+        "computed_integrated_thermal_strain": float(mat.integrated_thermal_strain_scalar(t_eval, t_ref)),
+        "exact_constrained_stress_pa": sig_constrained_exact,
+        "constrained_max_normal_stress_error_pa": normal_err,
+        "constrained_relative_stress_error": normal_err / abs(sig_constrained_exact),
+        "constrained_max_shear_stress_pa": shear_err,
+        "constrained_max_von_mises_pa": sim_constrained.summary.max_von_mises_pa,
+        "free_expansion_max_disp_error_m": free_disp_err,
+        "free_expansion_max_von_mises_pa": sim_free.summary.max_von_mises_pa,
+        "free_expansion_rel_eq_residual": sim_free.summary.relative_equilibrium_residual,
     }
