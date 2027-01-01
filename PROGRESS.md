@@ -401,3 +401,25 @@ solver before connecting structural outputs to the dashboard.
   `docs/KNOWN_LIMITATIONS.md`, and updated `README.md`.
 - **Cloud deployment note:** Render/Vercel configs are verified locally; live
   public URL verification remains pending user cloud account deployment.
+
+### Roadmap Integration — Stages 4, 5.2/5.3, 6 & 7 Live Dashboard Wiring
+
+- Added `backend/app/services/roadmap_artifacts.py` and read-only FastAPI endpoints:
+  `GET /api/stage4/summary`, `GET /api/stage5/summary`,
+  `GET /api/stage5/field/{blade_row}/{load_case}` (exterior-only boundary extraction,
+  volume-weighted nodal von Mises & displacement fields), and
+  `GET /api/performance/benchmark`.
+- Ran `validation/run_stage7_streaming_benchmark.py` and recorded real CPU/HTTP/WebSocket
+  latency & memory metrics in `results/validation/stage7_streaming_and_latency.json`
+  (`startup 1,139.74 ms`, `peak Python traced RAM 19.27 MB`, `WS 100 frames`:
+  `mean 8.40 ms`, `p50 7.60 ms`, `p95 16.44 ms`, `119.1 req/s`; zero fabricated CFD
+  speedup ratios).
+- Added interactive **Physics & Stages** workspace in the React + Three.js dashboard
+  (`StagesWorkspaceView.tsx` + `StructuralMeshScene.tsx`): 3D Stage 5.2/5.3 conformal
+  blade stress/displacement viewer (loudly watermarked *Synthetic Verification Only —
+  Not NASA Blade Stress*), Stage 4 conformal mesh & CHT summary, Stage 7 live
+  WebSocket `/ws/predict` streaming latency tester, and live Stages 1–8 roadmap table.
+- Added `backend/tests/test_roadmap_stage_apis.py` (`5/5` passed alongside
+  `test_roadmap_and_ws.py`), verified `npm run lint` & `npm run build` (exit `0`),
+  captured live headless-Chrome screenshots (`0` `.err-box` errors), and updated
+  `docs/IMPLEMENTATION_ROADMAP.md` to reflect actual Stages 1–8 progress accurately.

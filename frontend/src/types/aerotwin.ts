@@ -566,3 +566,149 @@ export interface CompareResponse {
   error_note: string;
   scientific_scope: string;
 }
+
+export type StructuralLoadCase =
+  | "thermal_only"
+  | "centrifugal_only"
+  | "pressure_only"
+  | "combined_thermal_mechanical";
+
+export interface Stage4SummaryResponse {
+  stage: string;
+  overall_verdict: string;
+  implementation_verdict: string;
+  scientific_real_turbine_cht_verdict: string;
+  scientific_scope: string;
+  volumetric_tet_meshes: Record<
+    BladeRow,
+    {
+      blade_row: BladeRow;
+      node_count: number;
+      interior_node_count: number;
+      boundary_node_count: number;
+      element_count: number;
+      orphan_nodes: number;
+      inverted_tets: number;
+      open_edges: number;
+      nonmanifold_edges: number;
+      is_valid_volumetric_mesh: boolean;
+      volume_mm3: number;
+      q_min: number;
+      q_mean: number;
+      volume_error_pct: number;
+      surface_dev_mean_mm: number;
+    }
+  >;
+  rotor1_pinn_diagnosis_and_fem_validation: Record<string, any>;
+  operating_scenarios_strictly_separated: Record<string, any>;
+  material_provenance: Record<string, any>;
+  analytical_benchmarks: Record<string, any>;
+}
+
+export interface Stage5SummaryResponse {
+  validation_scope: string;
+  scientific_restrictions: string[];
+  stage5_2_all_four_meshes_valid: boolean;
+  stage5_2_convergence: Record<string, any>;
+  stage5_3_validation: {
+    centrifugal_spinning_bar_refinement: Record<string, any>;
+    pressure_traction_benchmarks: Record<string, any>;
+    temperature_dependent_material_benchmark: Record<string, any>;
+  };
+  blades: Record<
+    BladeRow,
+    {
+      blade_row: BladeRow;
+      is_rotor: boolean;
+      nasa_cr167955_alloy_status: Record<string, string>;
+      mesh_valid: boolean;
+      node_count: number;
+      element_count: number;
+      hub_constrained_node_count: number;
+      closed_surface_hydrostatic_check: Record<string, number>;
+      linear_superposition_check: {
+        displacement_relative_l2_diff: number;
+        stress_relative_l2_diff: number;
+      };
+      load_cases: Record<
+        StructuralLoadCase,
+        {
+          summary: Record<string, any>;
+          load_metadata: Record<string, any>;
+          temperature_stats_k: Record<string, number>;
+          is_validated_turbine_prediction: boolean;
+        }
+      >;
+    }
+  >;
+  synthetic_t_dependent_material_demo_rotor1: {
+    summary: Record<string, any>;
+    temperature_stats_k: Record<string, number>;
+    is_validated_turbine_prediction: boolean;
+  };
+}
+
+export interface Stage5FieldSurfaceResponse {
+  blade_row: BladeRow;
+  load_case: StructuralLoadCase;
+  scope: string;
+  units: { coordinates: string; displacement: string; stress: string };
+  node_count_total: number;
+  element_count_total: number;
+  boundary_vertex_count: number;
+  boundary_triangle_count: number;
+  center_offset_mm: [number, number, number];
+  positions_mm: number[];
+  displacement_vec_mm: number[];
+  displacement_mag_mm: number[];
+  von_mises_mpa: number[];
+  indices: number[];
+  hub_constrained_vertex_indices: number[];
+  stats: {
+    max_displacement_mm: number;
+    avg_displacement_mm: number;
+    max_element_von_mises_mpa: number;
+    avg_element_von_mises_mpa: number;
+    max_nodal_von_mises_mpa: number;
+  };
+  disclaimer: string;
+}
+
+export interface Stage7BenchmarkStats {
+  runs: number;
+  mean_ms: number;
+  p50_ms: number;
+  p95_ms: number;
+  p99_ms: number;
+  min_ms: number;
+  max_ms: number;
+  throughput_req_per_s?: number;
+}
+
+export interface Stage7PerformanceResponse {
+  cpu_inference_benchmark: {
+    device: string;
+    torch_version: string;
+    peak_python_traced_memory_MB: number;
+    benchmarks: Record<string, Stage7BenchmarkStats>;
+  } | null;
+  streaming_and_http_benchmark: {
+    device: string;
+    transport: string;
+    startup_init_ms: number;
+    peak_python_traced_memory_MB: number;
+    benchmarks: Record<string, Stage7BenchmarkStats>;
+  } | null;
+  cfd_speedup_note: string;
+}
+
+export interface RoadmapStatusResponse {
+  scientific_scope: string;
+  stages: {
+    stage: number;
+    name: string;
+    status: string;
+    module?: string;
+    endpoint?: string;
+  }[];
+}

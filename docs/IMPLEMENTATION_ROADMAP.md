@@ -206,7 +206,14 @@ A thermal model capable of estimating temperature distribution across both the b
 
 ## Stage 5 — Thermal Stress Analysis
 
-**Status: Partially Complete (3D Linear Thermoelasticity & von Mises Engine Verified Analytically; Blocked on Solid Mesh & FEA Validation)**
+**Status: Implementation & Analytical Benchmarks PASS (Stages 5.1, 5.2 & 5.3 Complete); Real Rotating-Blade FEA Validation BLOCKED on Alloy Tables, Operating Loads & Reference Data**
+
+- **Implemented & verified:**
+  - **Stage 5.1:** Constitutive foundation (`backend/app/physics/structural_mechanics.py`) + PyTorch autodiff residual verification (`src/physics/thermoelasticity.py`).
+  - **Stage 5.2:** Strict Gmsh reader/validator (`backend/app/geometry/gmsh_reader.py`), all 4 conformal Stage 4 blade meshes integrated with P1 thermoelastic FEM (`backend/app/physics/structural_fem.py`), independent closed-form analytical benchmarks & coarse/medium/fine refinement (`docs/STAGE5_2_MESH_INTEGRATION.md`).
+  - **Stage 5.3:** Centrifugal body-force assembly (`CentrifugalLoadSpec`), exterior-only surface pressure tractions (`PressureLoadSpec`), temperature-dependent isotropic material tables (`TemperatureDependentIsotropicMaterial` with `MA754` orthotropic guard), 4 load cases across all 4 conformal meshes, linear superposition (`~1e-14`), and analytical validation (`docs/STAGE5_3_ADVANCED_THERMOMECHANICAL_LOADING.md`).
+  - **Dashboard API & 3D Viewer:** Exposed via `/api/stage5/summary` and `/api/stage5/field/{blade_row}/{load_case}` in the interactive `Physics & Stages` 3D viewer — explicitly watermarked **Synthetic Verification Only — Not NASA Blade Stress**.
+- **Externally blocked:** Traceable `MA754` (orthotropic) and `René 150` (T-dependent DS) tables, verified turbine operating RPMs/gas pressures, compliant fir-tree mounts/contact, and independent commercial FEA or experimental strain reference data.
 
 This stage will extend AeroTwin from thermal prediction to mechanical analysis.
 
@@ -248,7 +255,7 @@ A coupled thermal-structural analysis workflow that estimates blade displacement
 
 ## Stage 6 — Digital Twin Dashboard Integration
 
-**Status: Partially Complete (Surface 3D + CFD/PINN/Error + `/api/roadmap/status` Live; Volumetric/Sensor/Stress Overlays Blocked on Real Data)**
+**Status: Local Integration COMPLETE (Turbine Surface CFD/PINN/Error, Flat-Plate Sensor Rig, Thermal Analytics, Predict & Compare, Live Unified Benchmark, 3D Conformal Stage 5.3 Verification, Stage 4 Summary, Stage 7 Live WS Tester & Roadmap Status); Real Volumetric Gas/CHT/Validated Stress Overlays Blocked on External Data**
 
 The current React and Three.js dashboard will be extended to display the outputs of the new physics-informed and thermal-structural models.
 
@@ -286,7 +293,7 @@ An integrated engineering dashboard that allows users to explore turbine geometr
 
 ## Stage 7 — Real-Time Inference and Computational Performance Validation
 
-**Status: Partially Complete (`WS /ws/predict` & Real CPU Latency Benchmark Implemented; CFD Solver Runtime Comparison Pending)**
+**Status: Local Streaming & Latency Validation COMPLETE (`WS /ws/predict`, Live Dashboard WS Tester, `results/validation/stage7_streaming_and_latency.json`: `mean 8.40 ms` / `p95 16.44 ms` / `119.1 req/s`, `peak 19.27 MB`); Conventional CFD Solver Runtime Comparison Blocked (No CFD Solver Run in Environment)**
 
 This stage will connect the modelling pipeline to the dashboard and evaluate the practical computational benefits of AeroTwin.
 
@@ -325,7 +332,7 @@ Claims about reduced CFD computation time will be made only after comparison aga
 
 ## Stage 8 — Final Deployment and Release
 
-**Status: Release Prep Complete (Local); Cloud Push & Live Deployment Pending External Render/Vercel Accounts**
+**Status: Release Prep & Local Verification COMPLETE (`108/108` Automated Tests, `npm run lint/build` Exit `0`, Local E2E Smoke, Final Delivery Docs); Live Cloud Deployment Verification Pending External Render/Vercel Accounts**
 
 The final stage will prepare AeroTwin for public access and demonstration.
 

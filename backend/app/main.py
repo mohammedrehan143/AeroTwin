@@ -16,6 +16,12 @@ from app.services.benchmark_service import load_unified_benchmark_summary
 from app.services.geometry_metadata import build_component_geometry_metadata
 from app.services.inference import AeroTwinInferenceService
 from app.services.pinn_thermal_service import PinnThermalService
+from app.services.roadmap_artifacts import (
+    load_stage4_summary,
+    load_stage5_field_surface,
+    load_stage5_summary,
+    load_stage7_performance,
+)
 from app.services.sensor_report import (
     load_stage3_sensor_points,
     load_stage3_sensor_report,
@@ -414,6 +420,50 @@ def compare_models(req: CompareRequest) -> dict:
             "not validated solid-blade internal temperature, CHT, or stress."
         ),
     }
+
+
+@app.get("/api/stage4/summary")
+def get_stage4_summary() -> dict:
+    """Read-only Stage 4 conformal Gmsh meshing, FEM/PINN & CHT verification summary."""
+    try:
+        return load_stage4_summary(settings.project_root)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/stage5/summary")
+def get_stage5_summary() -> dict:
+    """Read-only Stage 5.2/5.3 structural FEM verification summary (synthetic scope)."""
+    try:
+        return load_stage5_summary(settings.project_root)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/stage5/field/{blade_row}/{load_case}")
+def get_stage5_field(blade_row: str, load_case: str) -> dict:
+    """Read-only exterior boundary displacement & von Mises field (synthetic verification only)."""
+    try:
+        return load_stage5_field_surface(settings.project_root, blade_row, load_case)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/performance/benchmark")
+def get_performance_benchmark() -> dict:
+    """Read-only Stage 7 inference, HTTP, WebSocket streaming & memory benchmark."""
+    try:
+        return load_stage7_performance(settings.project_root)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/roadmap/status")

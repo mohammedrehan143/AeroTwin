@@ -1,0 +1,61 @@
+{
+  "timestamp_utc": "2027-01-01T14:39:40.634830+00:00",
+  "stage": "Stage 7 \u2014 Real-Time HTTP & WebSocket Streaming Latency Benchmark",
+  "device": "cpu",
+  "transport": "FastAPI TestClient (in-process HTTP & WebSocket; excludes public internet RTT)",
+  "startup_init_ms": 1139.74,
+  "peak_python_traced_memory_MB": 19.27,
+  "benchmarks": {
+    "http_predict_knn_stator1_interp_single": {
+      "runs": 60,
+      "mean_ms": 19.4586,
+      "p50_ms": 19.7183,
+      "p95_ms": 31.9314,
+      "p99_ms": 39.0528,
+      "min_ms": 7.5291,
+      "max_ms": 46.9376,
+      "throughput_req_per_s": 51.39
+    },
+    "http_predict_mlp_rotor1_extrap_single": {
+      "runs": 60,
+      "mean_ms": 16.3988,
+      "p50_ms": 16.2808,
+      "p95_ms": 22.6345,
+      "p99_ms": 25.1193,
+      "min_ms": 9.612,
+      "max_ms": 25.8808,
+      "throughput_req_per_s": 60.98
+    },
+    "http_predict_knn_stator1_batch100": {
+      "runs": 30,
+      "mean_ms": 31.5316,
+      "p50_ms": 27.0713,
+      "p95_ms": 56.2643,
+      "p99_ms": 63.8687,
+      "min_ms": 15.2991,
+      "max_ms": 66.3031,
+      "throughput_req_per_s": 31.71
+    },
+    "http_compare_cfd_phase9_pinn_single": {
+      "runs": 40,
+      "mean_ms": 16.1716,
+      "p50_ms": 15.6895,
+      "p95_ms": 20.2107,
+      "p99_ms": 22.6907,
+      "min_ms": 11.9941,
+      "max_ms": 23.9686,
+      "throughput_req_per_s": 61.84
+    },
+    "websocket_stream_predict_4rows_100frames": {
+      "runs": 100,
+      "mean_ms": 8.3992,
+      "p50_ms": 7.5963,
+      "p95_ms": 16.44,
+      "p99_ms": 17.8597,
+      "min_ms": 3.1126,
+      "max_ms": 19.2411,
+      "throughput_req_per_s": 119.06
+    }
+  },
+  "cfd_speedup_note": "No conventional CFD solver runtime was executed or measured in this environment; therefore no CFD-vs-surrogate speedup ratio is claimed."
+}

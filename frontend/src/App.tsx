@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Activity, BarChart3, Box, Cpu, Flame, History, Radio, RotateCcw, Thermometer } from "lucide-react";
 import { api } from "./services/api";
 import { SensorIntegrationView } from "./components/SensorIntegrationView";
+import { StagesWorkspaceView } from "./components/StagesWorkspaceView";
 import {
   FlatPlateSensorScene,
   type SelectedSensorPoint,
@@ -35,7 +36,7 @@ import type {
   ViewMode,
 } from "./types/aerotwin";
 
-type Page = "3d" | "analytics" | "sensors" | "overview" | "predict" | "performance" | "history";
+type Page = "3d" | "analytics" | "sensors" | "stages" | "overview" | "predict" | "performance" | "history";
 
 const ROWS: BladeRow[] = ["Stator_1", "Rotor_1", "Stator_2", "Rotor_2"];
 
@@ -432,6 +433,9 @@ export default function App() {
           </button>
           <button className={`nav-btn ${page === "history" ? "active" : ""}`} onClick={() => { setPage("history"); refreshHistory(); }}>
             <History size={16} /> Prediction History
+          </button>
+          <button className={`nav-btn ${page === "stages" ? "active" : ""}`} onClick={() => setPage("stages")}>
+            <Box size={16} /> Physics &amp; Stages
           </button>
         </nav>
       </aside>
@@ -1151,6 +1155,8 @@ export default function App() {
             }}
           />
         )}
+
+        {page === "stages" && <StagesWorkspaceView />}
 
         {page === "overview" && (
           <>

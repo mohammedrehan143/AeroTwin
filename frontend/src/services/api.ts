@@ -15,13 +15,19 @@ import type {
   PinnSurfaceResponse,
   PredictionTask,
   RegistryEntry,
+  RoadmapStatusResponse,
   SinglePredictResponse,
   Stage3SensorPointsResponse,
   Stage3SensorReportResponse,
   Stage3SensorSlicesResponse,
+  Stage4SummaryResponse,
+  Stage5FieldSurfaceResponse,
+  Stage5SummaryResponse,
+  Stage7PerformanceResponse,
+  StructuralLoadCase,
 } from "../types/aerotwin";
 
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(`${API_BASE}${path}`, {
@@ -66,4 +72,10 @@ export const api = {
     ),
   stage3SensorSlices: (br: "1" | "2") =>
     requestJson<Stage3SensorSlicesResponse>(`/api/sensors/stage3/slices?br=${br}`),
+  stage4Summary: () => requestJson<Stage4SummaryResponse>("/api/stage4/summary"),
+  stage5Summary: () => requestJson<Stage5SummaryResponse>("/api/stage5/summary"),
+  stage5Field: (bladeRow: BladeRow, loadCase: StructuralLoadCase) =>
+    requestJson<Stage5FieldSurfaceResponse>(`/api/stage5/field/${bladeRow}/${loadCase}`),
+  performanceBenchmark: () => requestJson<Stage7PerformanceResponse>("/api/performance/benchmark"),
+  roadmapStatus: () => requestJson<RoadmapStatusResponse>("/api/roadmap/status"),
 };
