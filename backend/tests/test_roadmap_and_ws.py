@@ -20,8 +20,13 @@ def test_roadmap_status_endpoint():
         stages = body["stages"]
         assert len(stages) == 8
         assert stages[0]["stage"] == 1 and stages[0]["status"] == "complete"
-        for s in stages[1:7]:
-            assert s["status"] == "partially_complete"
+        assert stages[1]["status"] == "complete_analytical_and_flat_plate"
+        assert stages[2]["status"] == "partial_no_hpt_blade_sensors"
+        assert stages[3]["status"] == "partial_implementation_complete_real_cht_blocked"
+        assert stages[4]["status"] == "partial_analytical_complete_real_blade_blocked"
+        assert stages[5]["status"] == "complete_local"
+        assert stages[6]["status"] == "complete_local"
+        assert stages[7]["status"] == "pending_live_cloud_verification"
 
 
 def test_websocket_streaming_predict():

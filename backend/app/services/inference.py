@@ -171,29 +171,64 @@ class AeroTwinInferenceService:
 
         nn_dist_mm, _ = art["tree_mm"].query(coords * 1e3, k=1)
         outside_bbox = np.any((coords < art["xyz_min_m"]) | (coords > art["xyz_max_m"]), axis=1)
-        excessive_dist = nn_dist_mm > max(5.0 * art["p95_train_spacing_mm"], 10.0)
+        dist_thresh_mm = max(5.0 * art["p95_train_spacing_mm"], 10.0)
+        extreme_thresh_mm = max(10.0 * art["p95_train_spacing_mm"], 20.0)
+        excessive_dist = nn_dist_mm > dist_thresh_mm
+        extreme_dist = nn_dist_mm > extreme_thresh_mm
         ood_flags = outside_bbox | excessive_dist
 
+        severities: list[str] = []
+        for idx in range(len(coords)):
+            if extreme_dist[idx] or (task == "interpolation" and outside_bbox[idx] and excessive_dist[idx]):
+                severities.append("extreme_ood")
+            elif outside_bbox[idx] or excessive_dist[idx]:
+                severities.append("expected_extrapolation")
+            else:
+                severities.append("in_domain")
+
+        if "extreme_ood" in severities:
+            overall_severity = "extreme_ood"
+        elif "expected_extrapolation" in severities:
+            overall_severity = "expected_extrapolation"
+        else:
+            overall_severity = "in_domain"
+
         warnings_list: list[str] = []
-        if task == "extrapolation" and outside_bbox.any():
+        if outside_bbox.any():
+            prefix = "Axial/domain extrapolation warning" if task == "extrapolation" else "Out-of-bbox interpolation warning"
             warnings_list.append(
-                f"Axial/domain extrapolation warning: {int(outside_bbox.sum())}/{len(coords)} point(s) outside training bbox."
+                f"{prefix}: {int(outside_bbox.sum())}/{len(coords)} point(s) outside training bbox."
             )
         if excessive_dist.any():
             warnings_list.append(
                 f"Excessive NN distance warning: max NN dist = {nn_dist_mm.max():.2f} mm (train P95 spacing = {art['p95_train_spacing_mm']:.2f} mm)."
             )
+        if overall_severity == "extreme_ood":
+            warnings_list.append(
+                f"EXTREME OOD warning: query exceeds {extreme_thresh_mm:.1f} mm distance bound or supported {task} domain; prediction is unreliable."
+            )
+
+        reg_metrics = None
+        for entry in self.registry:
+            if entry.get("blade_row") == blade_row and entry.get("task") == task:
+                reg_metrics = entry.get("validation_metrics")
+                break
 
         result = {
             "blade_row": blade_row,
             "task": task,
             "selected_model": model_name,
+            "model_status": "primary_validated",
+            "units": {"coordinates": "m", "temperature": "K"},
             "predictions_K": [float(v) for v in preds_k],
             "nn_dist_mm": [float(v) for v in nn_dist_mm],
             "train_p95_spacing_mm": art["p95_train_spacing_mm"],
             "within_training_bbox": [bool(~f) for f in outside_bbox],
             "ood_warning": bool(ood_flags.any()),
+            "ood_severity": overall_severity,
+            "ood_severity_per_point": severities,
             "warnings": warnings_list,
+            "validation_metrics": reg_metrics,
             "scientific_scope": "Experimental steady-state CFD surface StaticTemperature[K] surrogate (not validated solid-blade temperature).",
         }
         self.history.insert(
@@ -207,6 +242,7 @@ class AeroTwinInferenceService:
                 "mean_pred_K": float(np.mean(preds_k)),
                 "max_nn_dist_mm": float(np.max(nn_dist_mm)),
                 "ood_warning": bool(ood_flags.any()),
+                "ood_severity": overall_severity,
             },
         )
         self.history = self.history[:100]

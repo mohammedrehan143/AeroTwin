@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import logging
+import time
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings
+from app.services.benchmark_service import load_unified_benchmark_summary
 from app.services.geometry_metadata import build_component_geometry_metadata
 from app.services.inference import AeroTwinInferenceService
 from app.services.pinn_thermal_service import PinnThermalService
@@ -19,6 +22,12 @@ from app.services.sensor_report import (
     load_stage3_sensor_slices,
 )
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s level=%(levelname)s logger=%(name)s %(message)s",
+)
+logger = logging.getLogger("aerotwin.api")
+
 settings = Settings.from_env()
 service = AeroTwinInferenceService(settings)
 pinn_service = PinnThermalService(settings.checkpoint_dir / "aerotwin_pinn_v2_checkpoint.pt")
@@ -26,8 +35,16 @@ pinn_service = PinnThermalService(settings.checkpoint_dir / "aerotwin_pinn_v2_ch
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    t0 = time.perf_counter()
     service.initialize()
     pinn_service.initialize(clean_df=service.clean_df)
+    logger.info(
+        "event=startup registry_from_file=%s registry_entries=%d pinn_v2_available=%s elapsed_ms=%.1f",
+        service.registry_from_file,
+        len(service.registry),
+        pinn_service.available,
+        (time.perf_counter() - t0) * 1000.0,
+    )
     yield
 
 
@@ -45,6 +62,21 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    logger.info(
+        "event=http_request method=%s path=%s status=%d elapsed_ms=%.1f",
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
 
 
 class SinglePredictRequest(BaseModel):
@@ -157,12 +189,16 @@ def predict_single(req: SinglePredictRequest) -> dict:
             "blade_row": res["blade_row"],
             "task": res["task"],
             "selected_model": res["selected_model"],
+            "model_status": res["model_status"],
+            "units": res["units"],
             "temperature_K": res["predictions_K"][0],
             "nn_dist_mm": res["nn_dist_mm"][0],
             "train_p95_spacing_mm": res["train_p95_spacing_mm"],
             "within_training_bbox": res["within_training_bbox"][0],
             "ood_warning": res["ood_warning"],
+            "ood_severity": res["ood_severity"],
             "warnings": res["warnings"],
+            "validation_metrics": res["validation_metrics"],
             "scientific_scope": res["scientific_scope"],
         }
     except ValueError as exc:
@@ -283,24 +319,123 @@ def get_pinn_thermal_surface() -> dict:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@app.get("/api/benchmark/summary")
+def get_benchmark_summary() -> dict:
+    """Read-only endpoint serving verified Week 4 unified scientific benchmark results."""
+    try:
+        return load_unified_benchmark_summary(settings.project_root)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail=f"Benchmark summary invalid: {exc}") from exc
+
+
+class CompareRequest(BaseModel):
+    blade_row: Literal["Stator_1", "Rotor_1", "Stator_2", "Rotor_2"]
+    task: Literal["interpolation", "extrapolation"] = "interpolation"
+    x_m: float = Field(..., description="Axial coordinate in metres")
+    y_m: float = Field(..., description="Tangential coordinate in metres")
+    z_m: float = Field(..., description="Radial coordinate in metres")
+    time_s: float = Field(0.0, description="Physical time in seconds (steady-state CFD: 0.0)")
+
+
+@app.post("/api/compare")
+def compare_models(req: CompareRequest) -> dict:
+    """Compare nearest CFD reference node, Phase 9 primary model, and experimental PINN v2."""
+    if service.analytics_engine is None:
+        raise HTTPException(status_code=503, detail="Thermal analytics engine not initialized.")
+    try:
+        cfd_ref = service.analytics_engine.inspect_nearest_node(
+            req.blade_row, req.x_m, req.y_m, req.z_m
+        )
+        p9 = service.predict([req.x_m, req.y_m, req.z_m], req.blade_row, req.task)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    cfd_temp = float(cfd_ref["temperature_K"])
+    p9_temp = float(p9["predictions_K"][0])
+    p9_signed = p9_temp - cfd_temp
+
+    pinn_payload: dict | None = None
+    pinn_error: str | None = None
+    if pinn_service.available:
+        try:
+            pinn_res = pinn_service.predict(
+                x_m=req.x_m,
+                y_m=req.y_m,
+                z_m=req.z_m,
+                time_s=req.time_s,
+                blade_row=req.blade_row,
+            )
+            pinn_temp = float(pinn_res["predicted_temperature_K"])
+            pinn_signed = pinn_temp - cfd_temp
+            pinn_payload = {
+                "model_name": "ThermalPINN_v2",
+                "model_status": "experimental",
+                "predicted_temperature_K": pinn_temp,
+                "signed_error_vs_cfd_K": pinn_signed,
+                "abs_error_vs_cfd_K": abs(pinn_signed),
+                "ood_warning": bool(pinn_res["ood_warning"]),
+                "warnings": pinn_res["warnings"],
+            }
+        except (ValueError, RuntimeError) as exc:
+            pinn_error = str(exc)
+    else:
+        pinn_error = pinn_service.load_error or "ThermalPINN v2 checkpoint unavailable."
+
+    return {
+        "blade_row": req.blade_row,
+        "task": req.task,
+        "units": {"coordinates": "m", "time": "s", "temperature": "K"},
+        "query_m": {"x_m": req.x_m, "y_m": req.y_m, "z_m": req.z_m, "time_s": req.time_s},
+        "cfd_reference": cfd_ref,
+        "phase9_primary": {
+            "selected_model": p9["selected_model"],
+            "model_status": p9["model_status"],
+            "predicted_temperature_K": p9_temp,
+            "signed_error_vs_cfd_K": p9_signed,
+            "abs_error_vs_cfd_K": abs(p9_signed),
+            "nn_dist_mm": float(p9["nn_dist_mm"][0]),
+            "ood_warning": bool(p9["ood_warning"]),
+            "ood_severity": p9["ood_severity"],
+            "warnings": p9["warnings"],
+            "validation_metrics": p9["validation_metrics"],
+        },
+        "pinn_v2_experimental": pinn_payload,
+        "pinn_v2_unavailable_reason": pinn_error,
+        "error_note": (
+            "Errors are computed relative to the nearest steady-state adiabatic CFD surface node "
+            "(signed = prediction - CFD); query distance is reported in cfd_reference.distance_mm."
+        ),
+        "scientific_scope": (
+            "Steady-state adiabatic gas-phase CFD surface StaticTemperature[K] comparison only; "
+            "not validated solid-blade internal temperature, CHT, or stress."
+        ),
+    }
+
+
 @app.get("/api/roadmap/status")
 def get_roadmap_status() -> dict:
     """Honest machine-readable status of AeroTwin roadmap stages 1-8."""
     return {
         "scientific_scope": (
             "Live inference models predict steady-state adiabatic gas-phase CFD surface "
-            "StaticTemperature[K] only. Physics engines for Stages 2-5 are analytically "
-            "verified in src/ but lack real volumetric CFD, sensor, solid-mesh, and FEA datasets."
+            "StaticTemperature[K] only. Physics/FEM engines for Stages 2, 4, and 5-5.3 are "
+            "analytically verified; Stage 3 integrates real NASA flat-plate Anemometry data "
+            "(0 rotating HPT blade-mounted sensors). Real turbine solid CHT/stress validation "
+            "remains blocked on external alloy tables, cooling-channel CAD, and reference data."
         ),
         "stages": [
-            {"stage": 1, "name": "Existing Foundation", "status": "complete"},
-            {"stage": 2, "name": "Physics-Informed Fluid and Thermal Modelling", "status": "partially_complete", "module": "src/physics/fluid_thermal.py"},
-            {"stage": 3, "name": "Real Sensor Data Integration", "status": "partially_complete", "module": "src/data/sensor_pipeline.py"},
-            {"stage": 4, "name": "3D Solid Blade Thermal Modelling", "status": "partially_complete", "module": "src/physics/solid_thermal.py"},
-            {"stage": 5, "name": "Thermal Stress Analysis", "status": "partially_complete", "module": "src/physics/thermoelasticity.py"},
-            {"stage": 6, "name": "Digital Twin Dashboard Integration", "status": "partially_complete"},
-            {"stage": 7, "name": "Real-Time Inference & Performance Validation", "status": "partially_complete", "endpoint": "/ws/predict"},
-            {"stage": 8, "name": "Final Deployment & Release", "status": "release_prep_complete_local"},
+            {"stage": 1, "name": "Existing Foundation & Phase 9 Registry", "status": "complete"},
+            {"stage": 2, "name": "Physics-Informed Fluid & Thermal Modelling", "status": "complete_analytical_and_flat_plate", "module": "src/physics/fluid_thermal.py"},
+            {"stage": 3, "name": "Real Sensor Data Integration (Flat-Plate Anemometry)", "status": "partial_no_hpt_blade_sensors", "module": "src/data/nasa_sensor_adapter.py"},
+            {"stage": 4, "name": "3D Solid Blade Conformal Meshing & CHT", "status": "partial_implementation_complete_real_cht_blocked", "module": "src/geometry/gmsh_blade_mesher.py"},
+            {"stage": 5, "name": "Thermoelastic Structural FEM (5.1-5.3)", "status": "partial_analytical_complete_real_blade_blocked", "module": "backend/app/physics/structural_fem.py"},
+            {"stage": 6, "name": "Digital Twin Dashboard Integration", "status": "complete_local"},
+            {"stage": 7, "name": "Unified Validation & Real-Time Inference", "status": "complete_local", "endpoint": "/ws/predict"},
+            {"stage": 8, "name": "Final Deployment & Release", "status": "pending_live_cloud_verification"},
         ],
     }
 
