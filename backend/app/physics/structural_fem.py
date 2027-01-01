@@ -8,13 +8,19 @@ stresses pascals, and displacements metres.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
 import warnings
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.sparse import coo_matrix, csr_matrix
+from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import MatrixRankWarning, spsolve
 
+from app.geometry.gmsh_reader import (
+    GmshTetrahedralMesh,
+    read_gmsh_tetrahedral_mesh,
+)
 from app.physics.structural_mechanics import (
     IsotropicMaterial,
     isotropic_stiffness_matrix,
@@ -32,6 +38,84 @@ class ThermoelasticFEMResult:
     element_von_mises_pa: NDArray[np.float64]
     element_volume_m3: NDArray[np.float64]
     free_dof_residual_n: float
+
+
+@dataclass(frozen=True)
+class StructuralSummary:
+    """Aggregated SI displacement, stress, and equilibrium statistics."""
+
+    node_count: int
+    element_count: int
+    total_volume_m3: float
+    displacement_magnitude_m: NDArray[np.float64]
+    max_displacement_m: float
+    avg_displacement_m: float
+    rms_displacement_m: float
+    normal_stress_pa: NDArray[np.float64]
+    shear_stress_pa: NDArray[np.float64]
+    max_normal_stress_pa: dict[str, float]
+    min_normal_stress_pa: dict[str, float]
+    avg_normal_stress_pa: dict[str, float]
+    max_abs_normal_stress_pa: float
+    avg_abs_normal_stress_pa: float
+    max_shear_stress_pa: dict[str, float]
+    min_shear_stress_pa: dict[str, float]
+    avg_shear_stress_pa: dict[str, float]
+    max_abs_shear_stress_pa: float
+    avg_abs_shear_stress_pa: float
+    max_von_mises_pa: float
+    min_von_mises_pa: float
+    avg_von_mises_pa: float
+    volume_weighted_avg_von_mises_pa: float
+    free_dof_residual_n: float
+    independent_internal_force_residual_n: float
+    relative_equilibrium_residual: float
+    free_dof_count: int
+    constrained_dof_count: int
+
+    def to_metrics_dict(self) -> dict[str, Any]:
+        """Return JSON-serializable scalar statistics (excluding large arrays)."""
+        return {
+            "node_count": self.node_count,
+            "element_count": self.element_count,
+            "total_volume_m3": self.total_volume_m3,
+            "max_displacement_m": self.max_displacement_m,
+            "avg_displacement_m": self.avg_displacement_m,
+            "rms_displacement_m": self.rms_displacement_m,
+            "max_normal_stress_pa": self.max_normal_stress_pa,
+            "min_normal_stress_pa": self.min_normal_stress_pa,
+            "avg_normal_stress_pa": self.avg_normal_stress_pa,
+            "max_abs_normal_stress_pa": self.max_abs_normal_stress_pa,
+            "avg_abs_normal_stress_pa": self.avg_abs_normal_stress_pa,
+            "max_shear_stress_pa": self.max_shear_stress_pa,
+            "min_shear_stress_pa": self.min_shear_stress_pa,
+            "avg_shear_stress_pa": self.avg_shear_stress_pa,
+            "max_abs_shear_stress_pa": self.max_abs_shear_stress_pa,
+            "avg_abs_shear_stress_pa": self.avg_abs_shear_stress_pa,
+            "max_von_mises_pa": self.max_von_mises_pa,
+            "min_von_mises_pa": self.min_von_mises_pa,
+            "avg_von_mises_pa": self.avg_von_mises_pa,
+            "volume_weighted_avg_von_mises_pa": self.volume_weighted_avg_von_mises_pa,
+            "free_dof_residual_n": self.free_dof_residual_n,
+            "independent_internal_force_residual_n": self.independent_internal_force_residual_n,
+            "relative_equilibrium_residual": self.relative_equilibrium_residual,
+            "free_dof_count": self.free_dof_count,
+            "constrained_dof_count": self.constrained_dof_count,
+        }
+
+
+@dataclass(frozen=True)
+class MeshThermoelasticSimulationResult:
+    """Combined mesh, FEM solution, summary statistics, and explicit provenance."""
+
+    mesh: GmshTetrahedralMesh
+    fem_result: ThermoelasticFEMResult
+    summary: StructuralSummary
+    material: IsotropicMaterial
+    reference_temperature_k: float
+    temperature_stats_k: dict[str, float]
+    fixed_dofs: dict[int, float]
+    provenance: dict[str, Any]
 
 
 def _tetra_kinematics(points: NDArray[np.float64]) -> tuple[float, NDArray[np.float64]]:
@@ -210,4 +294,363 @@ def solve_thermoelastic_tetra_fem(
         element_von_mises_pa=von_mises_stress(element_stress),
         element_volume_m3=volumes,
         free_dof_residual_n=residual_norm,
+    )
+
+
+def build_plane_fixed_dofs(
+    nodes_m: ArrayLike,
+    *,
+    axis: int,
+    coordinate_m: float,
+    tolerance_m: float,
+    dof_axes: tuple[int, ...] = (0, 1, 2),
+    prescribed_displacement_m: float = 0.0,
+) -> dict[int, float]:
+    """Build fixed DOFs for all nodes within ``tolerance_m`` of a coordinate plane."""
+    nodes = np.asarray(nodes_m, dtype=np.float64)
+    if nodes.ndim != 2 or nodes.shape[1] != 3:
+        raise ValueError("nodes_m must have shape (N, 3).")
+    if axis not in (0, 1, 2):
+        raise ValueError("axis must be 0 (x), 1 (y), or 2 (z).")
+    if not np.isfinite(coordinate_m) or not np.isfinite(tolerance_m) or tolerance_m < 0.0:
+        raise ValueError("coordinate_m and non-negative tolerance_m must be finite.")
+    if not np.isfinite(prescribed_displacement_m):
+        raise ValueError("prescribed_displacement_m must be finite.")
+    if not dof_axes or any(ax not in (0, 1, 2) for ax in dof_axes):
+        raise ValueError("dof_axes must be a non-empty tuple containing values from {0, 1, 2}.")
+
+    mask = np.abs(nodes[:, axis] - coordinate_m) <= tolerance_m
+    selected = np.nonzero(mask)[0]
+    if selected.size == 0:
+        raise ValueError(
+            f"No nodes found within tolerance {tolerance_m} m of axis {axis} == {coordinate_m} m."
+        )
+    return {
+        3 * int(node) + int(ax): float(prescribed_displacement_m)
+        for node in selected
+        for ax in dof_axes
+    }
+
+
+def build_radial_band_fixed_dofs(
+    nodes_m: ArrayLike,
+    *,
+    radial_fraction: float,
+    end: Literal["hub", "tip"],
+    dof_axes: tuple[int, ...] = (0, 1, 2),
+    prescribed_displacement_m: float = 0.0,
+) -> tuple[dict[int, float], NDArray[np.int64]]:
+    """Build configurable fixed DOFs on a hub or tip radial band (radius in y-z plane).
+
+    The NASA EEE-HPT assembly uses ``x`` as the axial coordinate and
+    ``r = sqrt(y^2 + z^2)`` as the radial coordinate.
+    """
+    nodes = np.asarray(nodes_m, dtype=np.float64)
+    if nodes.ndim != 2 or nodes.shape[1] != 3:
+        raise ValueError("nodes_m must have shape (N, 3).")
+    if not (0.0 < radial_fraction <= 1.0):
+        raise ValueError("radial_fraction must be in (0, 1].")
+    if end not in ("hub", "tip"):
+        raise ValueError("end must be 'hub' or 'tip'.")
+    if not dof_axes or any(ax not in (0, 1, 2) for ax in dof_axes):
+        raise ValueError("dof_axes must be a non-empty tuple containing values from {0, 1, 2}.")
+    if not np.isfinite(prescribed_displacement_m):
+        raise ValueError("prescribed_displacement_m must be finite.")
+
+    radii = np.sqrt(nodes[:, 1] ** 2 + nodes[:, 2] ** 2)
+    r_min = float(radii.min())
+    r_max = float(radii.max())
+    span = r_max - r_min
+    if span <= 0.0:
+        raise ValueError("Mesh radial span must be strictly positive.")
+
+    if end == "hub":
+        selected = np.nonzero(radii <= r_min + radial_fraction * span)[0].astype(np.int64)
+    else:
+        selected = np.nonzero(radii >= r_max - radial_fraction * span)[0].astype(np.int64)
+
+    if selected.size == 0:
+        raise ValueError(f"No nodes matched {end} radial band (fraction={radial_fraction}).")
+
+    fixed_dofs = {
+        3 * int(node) + int(ax): float(prescribed_displacement_m)
+        for node in selected
+        for ax in dof_axes
+    }
+    return fixed_dofs, selected
+
+
+def compute_element_force_decomposition(
+    nodes_m: ArrayLike,
+    tetrahedra: ArrayLike,
+    element_stress_pa: ArrayLike,
+    *,
+    material: IsotropicMaterial | None = None,
+    temperature_k: ArrayLike | None = None,
+    reference_temperature_k: float | None = None,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Assemble total internal force ``sum_e V_e B_e^T sigma_e`` and thermal force scale.
+
+    Returns ``(f_int, f_thermal)``, each of shape ``(N, 3)`` in newtons.
+    When ``material``, ``temperature_k``, and ``reference_temperature_k`` are
+    omitted, ``f_thermal`` is zeros.
+    """
+    nodes = np.asarray(nodes_m, dtype=np.float64)
+    elements = np.asarray(tetrahedra, dtype=np.int64)
+    stress = np.asarray(element_stress_pa, dtype=np.float64)
+    if stress.shape != (len(elements), 6):
+        raise ValueError("element_stress_pa must have shape (M, 6).")
+
+    d_matrix: NDArray[np.float64] | None = None
+    temp_arr: NDArray[np.float64] | None = None
+    if material is not None and temperature_k is not None and reference_temperature_k is not None:
+        d_matrix = isotropic_stiffness_matrix(material)
+        t_raw = np.asarray(temperature_k, dtype=np.float64)
+        temp_arr = np.full(len(nodes), float(t_raw)) if t_raw.ndim == 0 else t_raw
+
+    f_int = np.zeros(3 * len(nodes), dtype=np.float64)
+    f_th = np.zeros(3 * len(nodes), dtype=np.float64)
+    for elem_idx, element in enumerate(elements):
+        volume, b_matrix = _tetra_kinematics(nodes[element])
+        dofs = np.array([3 * int(node) + axis for node in element for axis in range(3)])
+        f_int[dofs] += volume * (b_matrix.T @ stress[elem_idx])
+        if d_matrix is not None and temp_arr is not None and reference_temperature_k is not None:
+            delta_t = float(np.mean(temp_arr[element]) - reference_temperature_k)
+            eps_th = np.array(
+                [material.thermal_expansion_per_k * delta_t] * 3 + [0.0] * 3,
+                dtype=np.float64,
+            )
+            f_th[dofs] += volume * (b_matrix.T @ (d_matrix @ eps_th))
+    return f_int.reshape(-1, 3), f_th.reshape(-1, 3)
+
+
+def compute_element_internal_forces(
+    nodes_m: ArrayLike,
+    tetrahedra: ArrayLike,
+    element_stress_pa: ArrayLike,
+) -> NDArray[np.float64]:
+    """Assemble nodal internal force vector ``sum_e V_e B_e^T sigma_e`` [N]."""
+    f_int, _ = compute_element_force_decomposition(nodes_m, tetrahedra, element_stress_pa)
+    return f_int
+
+
+def _assemble_external_forces(
+    nodes: NDArray[np.float64],
+    elements: NDArray[np.int64],
+    nodal_forces_n: ArrayLike | None,
+    body_force_density_n_m3: ArrayLike | None,
+) -> NDArray[np.float64]:
+    """Assemble consistent external nodal force array ``(N, 3)`` in N."""
+    forces = np.zeros((len(nodes), 3), dtype=np.float64)
+    if nodal_forces_n is not None:
+        supplied = np.asarray(nodal_forces_n, dtype=np.float64)
+        if supplied.shape != forces.shape or not np.all(np.isfinite(supplied)):
+            raise ValueError("nodal_forces_n must be finite with shape (N, 3).")
+        forces += supplied
+    if body_force_density_n_m3 is not None:
+        body = np.asarray(body_force_density_n_m3, dtype=np.float64)
+        if body.shape == (3,):
+            body = np.broadcast_to(body, (len(nodes), 3))
+        if body.shape != (len(nodes), 3) or not np.all(np.isfinite(body)):
+            raise ValueError("body_force_density_n_m3 must have shape (3,) or (N, 3).")
+        for element in elements:
+            volume, _ = _tetra_kinematics(nodes[element])
+            mean_body = np.mean(body[element], axis=0)
+            for global_node in element:
+                forces[int(global_node)] += volume * mean_body / 4.0
+    return forces
+
+
+def summarize_fem_result(
+    nodes_m: ArrayLike,
+    tetrahedra: ArrayLike,
+    fem_result: ThermoelasticFEMResult,
+    fixed_dofs: dict[int, float],
+    *,
+    material: IsotropicMaterial | None = None,
+    temperature_k: ArrayLike | None = None,
+    reference_temperature_k: float | None = None,
+    nodal_forces_n: ArrayLike | None = None,
+    body_force_density_n_m3: ArrayLike | None = None,
+) -> StructuralSummary:
+    """Compute displacement, normal/shear/von Mises stress, and equilibrium stats."""
+    nodes = np.asarray(nodes_m, dtype=np.float64)
+    elements = np.asarray(tetrahedra, dtype=np.int64)
+    disp = fem_result.displacement_m
+    stress = fem_result.element_stress_pa
+    vm = fem_result.element_von_mises_pa
+    vols = fem_result.element_volume_m3
+    total_vol = float(np.sum(vols))
+
+    disp_mag = np.linalg.norm(disp, axis=1)
+    normal = stress[:, :3]
+    shear = stress[:, 3:]
+    normal_names = ("sigma_xx", "sigma_yy", "sigma_zz")
+    shear_names = ("tau_xy", "tau_yz", "tau_xz")
+
+    n_dofs = 3 * len(nodes)
+    constrained = np.array(sorted(fixed_dofs), dtype=np.int64)
+    free = np.setdiff1d(np.arange(n_dofs), constrained)
+
+    f_int_arr, f_th_arr = compute_element_force_decomposition(
+        nodes,
+        elements,
+        stress,
+        material=material,
+        temperature_k=temperature_k,
+        reference_temperature_k=reference_temperature_k,
+    )
+    f_int = f_int_arr.reshape(-1)
+    f_th = f_th_arr.reshape(-1)
+    f_ext = _assemble_external_forces(nodes, elements, nodal_forces_n, body_force_density_n_m3).reshape(-1)
+
+    if free.size:
+        indep_res_norm = float(np.linalg.norm(f_int[free] - f_ext[free]))
+        # Use physical driving force scale (external + thermal eigenstress RHS)
+        # so pure thermal-load cases with f_ext == 0 do not divide r / r = 1.0.
+        rhs_physical_norm = float(np.linalg.norm(f_ext[free] + f_th[free]))
+        f_ext_free_norm = float(np.linalg.norm(f_ext[free]))
+        f_th_free_norm = float(np.linalg.norm(f_th[free]))
+        f_int_mech_free_norm = float(np.linalg.norm(f_int[free] + f_th[free]))
+        ref_scale = max(rhs_physical_norm, f_ext_free_norm, f_th_free_norm, f_int_mech_free_norm)
+        if ref_scale == 0.0:
+            rel_residual = 0.0 if indep_res_norm == 0.0 else indep_res_norm
+        else:
+            rel_residual = indep_res_norm / ref_scale
+    else:
+        indep_res_norm = 0.0
+        rel_residual = 0.0
+
+    return StructuralSummary(
+        node_count=int(len(nodes)),
+        element_count=int(len(elements)),
+        total_volume_m3=total_vol,
+        displacement_magnitude_m=disp_mag,
+        max_displacement_m=float(disp_mag.max()),
+        avg_displacement_m=float(disp_mag.mean()),
+        rms_displacement_m=float(np.sqrt(np.mean(disp_mag ** 2))),
+        normal_stress_pa=normal,
+        shear_stress_pa=shear,
+        max_normal_stress_pa={k: float(normal[:, i].max()) for i, k in enumerate(normal_names)},
+        min_normal_stress_pa={k: float(normal[:, i].min()) for i, k in enumerate(normal_names)},
+        avg_normal_stress_pa={k: float(normal[:, i].mean()) for i, k in enumerate(normal_names)},
+        max_abs_normal_stress_pa=float(np.abs(normal).max()),
+        avg_abs_normal_stress_pa=float(np.abs(normal).mean()),
+        max_shear_stress_pa={k: float(shear[:, i].max()) for i, k in enumerate(shear_names)},
+        min_shear_stress_pa={k: float(shear[:, i].min()) for i, k in enumerate(shear_names)},
+        avg_shear_stress_pa={k: float(shear[:, i].mean()) for i, k in enumerate(shear_names)},
+        max_abs_shear_stress_pa=float(np.abs(shear).max()),
+        avg_abs_shear_stress_pa=float(np.abs(shear).mean()),
+        max_von_mises_pa=float(vm.max()),
+        min_von_mises_pa=float(vm.min()),
+        avg_von_mises_pa=float(vm.mean()),
+        volume_weighted_avg_von_mises_pa=float(np.sum(vm * vols) / max(total_vol, 1e-30)),
+        free_dof_residual_n=float(fem_result.free_dof_residual_n),
+        independent_internal_force_residual_n=indep_res_norm,
+        relative_equilibrium_residual=float(rel_residual),
+        free_dof_count=int(free.size),
+        constrained_dof_count=int(constrained.size),
+    )
+
+
+def solve_thermoelastic_mesh(
+    mesh: GmshTetrahedralMesh | str | Path,
+    *,
+    material: IsotropicMaterial,
+    temperature_k: ArrayLike,
+    reference_temperature_k: float,
+    fixed_dofs: dict[int, float],
+    nodal_forces_n: ArrayLike | None = None,
+    body_force_density_n_m3: ArrayLike | None = None,
+    source_unit: str = "m",
+    allow_binary_v2: bool = True,
+    material_label: str = "unspecified_explicit_isotropic_material",
+    boundary_condition_label: str = "unspecified_explicit_fixed_dofs",
+    thermal_case_label: str = "unspecified_explicit_temperature_field",
+) -> MeshThermoelasticSimulationResult:
+    """Connect a validated Gmsh tetrahedral mesh to the P1 thermoelastic FEM solver.
+
+    All material properties, temperatures, reference temperature, and mechanical
+    boundary conditions must be provided explicitly by the caller; none are
+    invented or silently defaulted.
+    """
+    if isinstance(mesh, GmshTetrahedralMesh):
+        loaded_mesh = mesh
+    else:
+        loaded_mesh = read_gmsh_tetrahedral_mesh(
+            mesh,
+            source_unit=source_unit,
+            allow_binary_v2=allow_binary_v2,
+        )
+
+    if not loaded_mesh.validation.is_valid:
+        raise ValueError(
+            "Cannot solve FEM on an invalid Gmsh tetrahedral mesh: "
+            + "; ".join(loaded_mesh.validation.errors)
+        )
+
+    temp_arr = np.asarray(temperature_k, dtype=np.float64)
+    if temp_arr.ndim == 0:
+        temp_full = np.full(len(loaded_mesh.nodes_m), float(temp_arr), dtype=np.float64)
+    else:
+        temp_full = temp_arr
+
+    fem_result = solve_thermoelastic_tetra_fem(
+        nodes_m=loaded_mesh.nodes_m,
+        tetrahedra=loaded_mesh.tetrahedra,
+        material=material,
+        temperature_k=temp_full,
+        reference_temperature_k=reference_temperature_k,
+        fixed_dofs=fixed_dofs,
+        nodal_forces_n=nodal_forces_n,
+        body_force_density_n_m3=body_force_density_n_m3,
+    )
+
+    summary = summarize_fem_result(
+        loaded_mesh.nodes_m,
+        loaded_mesh.tetrahedra,
+        fem_result,
+        fixed_dofs,
+        material=material,
+        temperature_k=temp_full,
+        reference_temperature_k=reference_temperature_k,
+        nodal_forces_n=nodal_forces_n,
+        body_force_density_n_m3=body_force_density_n_m3,
+    )
+
+    temp_stats = {
+        "T_min_k": float(temp_full.min()),
+        "T_max_k": float(temp_full.max()),
+        "T_mean_k": float(temp_full.mean()),
+        "T_ref_k": float(reference_temperature_k),
+        "delta_T_min_k": float(temp_full.min() - reference_temperature_k),
+        "delta_T_max_k": float(temp_full.max() - reference_temperature_k),
+    }
+
+    provenance = {
+        "mesh_source_path": loaded_mesh.source_path,
+        "gmsh_version": loaded_mesh.gmsh_version,
+        "gmsh_file_format": loaded_mesh.file_format,
+        "coordinate_unit_si": "m",
+        "source_unit": loaded_mesh.source_unit,
+        "material_label": material_label,
+        "constitutive_model": "small_strain_isotropic_linear_thermoelastic_P1",
+        "boundary_condition_label": boundary_condition_label,
+        "thermal_case_label": thermal_case_label,
+        "is_validated_turbine_prediction": False,
+        "scientific_scope_note": (
+            "Numerical P1 isotropic thermoelastic solution for the explicitly supplied "
+            "inputs only; not a validated NASA EEE rotating-blade stress prediction."
+        ),
+    }
+
+    return MeshThermoelasticSimulationResult(
+        mesh=loaded_mesh,
+        fem_result=fem_result,
+        summary=summary,
+        material=material,
+        reference_temperature_k=float(reference_temperature_k),
+        temperature_stats_k=temp_stats,
+        fixed_dofs={int(k): float(v) for k, v in fixed_dofs.items()},
+        provenance=provenance,
     )

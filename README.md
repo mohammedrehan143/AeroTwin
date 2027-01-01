@@ -126,5 +126,6 @@ cd frontend; npm run build
 - [Dashboard & API Reference](docs/DASHBOARD_AND_API.md)
 - [Deployment Guide (Render + Vercel)](docs/DEPLOYMENT.md)
 - [Stage 5 Thermoelastic Foundation](docs/STAGE5_THERMOELASTIC_FOUNDATION.md)
+- [Stage 5.2 Mesh Integration & Validation](docs/STAGE5_2_MESH_INTEGRATION.md)
 - [Model Training Plan](MODEL_TRAINING.md)
 - [Progress Log](PROGRESS.md)

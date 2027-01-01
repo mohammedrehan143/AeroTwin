@@ -306,3 +306,41 @@ In particular:
 **Next:** establish traceable temperature-dependent material properties and
 mechanical constraints, then implement and verify a solid-mesh equilibrium
 solver before connecting structural outputs to the dashboard.
+
+## 01 January 2027
+
+### Stage 5.2 — Structural mesh integration and independent analytical validation
+
+- Added `backend/app/geometry/__init__.py` and `backend/app/geometry/gmsh_reader.py`
+  implementing strict Gmsh tetrahedral mesh parsing (ASCII 2.x, ASCII 4.1, and
+  validated binary 2.x for the existing Stage 4 conformal `.msh` files), zero-based
+  connectivity conversion, explicit SI-metre unit conversion, `$NodeData`
+  (`is_boundary_node`) parsing, and full orientation/volume/connectivity/topology
+  validation without ever silently discarding or flipping invalid elements.
+- Extended `backend/app/physics/structural_fem.py` (preserving existing Stage 5
+  APIs unchanged) with configurable BC builders (`build_plane_fixed_dofs`,
+  `build_radial_band_fixed_dofs`), independent element internal-force residual
+  decomposition, `StructuralSummary`, `MeshThermoelasticSimulationResult`, and
+  `solve_thermoelastic_mesh`.
+- Added `backend/app/physics/structural_validation.py` with independent closed-form
+  3D continuum linear-elastic/thermoelastic benchmarks (uniaxial tension patch test,
+  linear-gradient thermoelastic bar, and Saint-Venant pure bending) plus a
+  coarse/medium/fine mesh-refinement study using verified 4×4×4 Duffy
+  Gauss-Legendre quadrature (exact through degree 5).
+- Added `backend/tests/test_gmsh_reader.py` (12 new tests) and ran the full
+  backend suite with `PYTHONPATH=backend`: **`55 passed in 48.14s`**.
+- Added `validation/run_stage5_2_mesh_integration.py` and generated artifacts under
+  `results/stage5_structural/` (`mesh_validation_report.json`,
+  `blade_structural_results.json`, `analytical_validation_report.json`,
+  `mesh_convergence_report.json`, convergence plot, and compressed NPZ field
+  archives). All four Stage 4 conformal meshes (`Stator_1`, `Rotor_1`, `Stator_2`,
+  `Rotor_2`) passed validation with SHA-256 unchanged.
+- Documented methodology, results, P1 shear-locking findings, scientific
+  restrictions (`MA754` orthotropic requirement, `René 150` temperature-dependent
+  data gap, strict separation from NASA adiabatic CFD data), and reproducibility
+  commands in `docs/STAGE5_2_MESH_INTEGRATION.md`.
+- **Scientific scope note:** Stage 5.2 completes mesh integration and independent
+  analytical verification of the P1 isotropic solver. Real rotating-blade
+  structural validation remains **blocked** pending traceable alloy tables,
+  internal cooling-channel CAD, verified mechanical mounts/loads, and independent
+  turbine FEA/experimental reference data.
